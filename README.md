@@ -7,7 +7,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?logo=tailwindcss&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-5-6e9f18?logo=vitest&logoColor=white)
 
-**AlgoVis 3D** adalah platform pembelajaran berbasis web yang mengajak pelajar **menyaksikan, menyentuh, dan mengubah** cara kerja komputer — bukan sekadar menghafal. Beranda berupa perjalanan sinematik **“Kisah Algoritma”** di dunia marmer 3D, lalu dilanjutkan dengan empat laboratorium interaktif: **sorting**, **pathfinding**, **gerbang logika**, dan **kuis evaluasi**.
+**AlgoVis 3D** adalah platform pembelajaran berbasis web yang mengajak pelajar **menyaksikan, menyentuh, dan mengubah** cara kerja komputer — bukan sekadar menghafal. Beranda berupa **dashboard studio** dengan panggung spesimen 3D dan kartu menuju setiap modul, dilengkapi halaman sinematik **“Kisah Algoritma”**, lalu empat laboratorium interaktif: **sorting**, **pathfinding**, **gerbang logika**, dan **kuis evaluasi**.
 
 Cocok untuk siswa SMP/SMA (Informatika & Berpikir Komputasional) maupun mahasiswa tingkat awal. Seluruh aplikasi berjalan **client-side tanpa backend**.
 
@@ -19,7 +19,7 @@ Cocok untuk siswa SMP/SMA (Informatika & Berpikir Komputasional) maupun mahasisw
 
 1. [Sekilas](#sekilas)
 2. [Peta Halaman](#peta-halaman)
-3. [Beranda “Kisah Algoritma”](#beranda-kisah-algoritma)
+3. [Beranda & Kisah Algoritma](#beranda--kisah-algoritma)
 4. [Laboratorium Interaktif](#laboratorium-interaktif)
 5. [Aksesibilitas & Pengalaman Pengguna](#aksesibilitas--pengalaman-pengguna)
 6. [Tech Stack](#tech-stack)
@@ -49,7 +49,8 @@ Cocok untuk siswa SMP/SMA (Informatika & Berpikir Komputasional) maupun mahasisw
 
 Fitur unggulan:
 
-- 🌍 **Beranda scroll-driven 3D** — kamera menyusuri pulau-pulau marmer mengikuti guliran.
+- 🏠 **Dashboard beranda** — panggung spesimen 3D yang berganti saat kartu disorot, dengan akses cepat ke setiap lab.
+- 🌍 **Kisah Algoritma (`#kisah`)** — perjalanan scroll-driven; kamera menyusuri pulau-pulau marmer mengikuti guliran.
 - 🧪 **Empat lab** dengan langkah algoritma yang bisa dimainkan maju–mundur.
 - 💎 **Konfigurator permata** — 6 bentuk, 7 material, 4 warna, tersimpan otomatis.
 - 🔊 **Suasana suara generatif** — pad lembut, denting tiap babak, dan efek “pecah” saat judul dibuka.
@@ -62,7 +63,8 @@ Fitur unggulan:
 
 | Hash | Halaman | Isi |
 |---|---|---|
-| `#home` (atau kosong) | **Beranda** | Cerita “Kisah Algoritma”, konfigurator permata, indeks lab |
+| `#home` (atau kosong) | **Beranda** | Dashboard studio: panggung spesimen 3D + kartu menuju lab & kuis |
+| `#kisah` | **Kisah Algoritma** | Cerita scroll-driven di dunia marmer 3D, konfigurator permata, indeks lab |
 | `#sorting` | **Lab sorting** | Arena 3D + pseudocode + pengukuran perbandingan/pertukaran |
 | `#pathfinding` | **Lab pathfinding** | Peta 10 × 16 interaktif, BFS/Dijkstra/A* |
 | `#logic` | **Lab logika** | Sirkuit AND/OR/NOT/XOR/NAND/Half-Adder + tabel kebenaran |
@@ -72,9 +74,24 @@ Judul tab dokumen otomatis berubah mengikuti halaman aktif (`Beranda · AlgoVis 
 
 ---
 
-## Beranda “Kisah Algoritma”
+## Beranda & Kisah Algoritma
 
-Halaman utama adalah **satu perjalanan gulir** yang menggerakkan kamera dan dunia 3D. Tujuh babak tersedia (enam di rel navigasi):
+### Dashboard (`#home`)
+
+Beranda adalah **dashboard gaya studio** dengan latar biru lembut (mode gelap: grafit) dan panggung **spesimen 3D** dari zendroi yang berputar pelan. Saat kartu disorot atau difokuskan, spesimen berganti mengikuti modulnya:
+
+| Kartu | Spesimen | Tujuan |
+|---|---|---|
+| Arena Sorting 3D | Susunan batang | `#sorting` |
+| Labirin Pathfinding 3D | Jaringan rute | `#pathfinding` |
+| PCB Gerbang Logika 3D | Chip sirkuit | `#logic` |
+| Kuis Evaluasi | Simpul torus | `#quiz` |
+
+Tombol utama **Mulai simulasi** membuka lab sorting, **Buka Kisah Algoritma** membuka halaman cerita, dan **Kuis evaluasi** langsung menuju kuis. Dashboard sengaja ringan: spesimen digambar di kanvas 2D ber-DPR terbatas, sehingga tidak memuat WebGL maupun dunia marmer penuh saat halaman pertama dibuka.
+
+### Kisah Algoritma (`#kisah`)
+
+Halaman ini adalah **satu perjalanan gulir** yang menggerakkan kamera dan dunia 3D. Tujuh babak tersedia (enam di rel navigasi):
 
 | Babak | Adegan |
 |---|---|
@@ -202,9 +219,10 @@ Semua lab memakai komponen bersama `LabWorkbench.tsx`:
 │  │  ├─ PathfindingLab.tsx
 │  │  ├─ LogicGateLab.tsx
 │  │  ├─ QuizChallenge.tsx
-│  │  ├─ DashboardHome.tsx    # Tipe DashboardTab (dipakai lintas komponen)
+│  │  ├─ DashboardHome.tsx    # Dashboard beranda + tipe DashboardTab
+│  │  ├─ DashboardHome.css    # Tema studio biru, kartu kaca, panggung spesimen
 │  │  ├─ story/
-│  │  │  ├─ StoryHome.tsx     # Beranda scroll-driven, konfigurator permata
+│  │  │  ├─ StoryHome.tsx     # Halaman Kisah scroll-driven, konfigurator permata
 │  │  │  ├─ chapters.ts       # Data babak, bentuk/material/warna permata
 │  │  │  ├─ storyWorld.ts     # Dunia marmer 3D & kamera
 │  │  │  └─ storyAudio.ts     # Audio generatif Web Audio
@@ -317,9 +335,9 @@ export default defineConfig({
 
 - **Lazy loading**: scene 3D lab (`React.lazy`), `AmbientField`, `QuizStage`, dan dunia cerita (`import('./storyWorld')`) dimuat terpisah agar halaman awal tetap ringan.
 - **Loop hemat daya** (`webglSupport.ts`): render hanya saat ada perubahan/settling, berhenti ketika kanvas di luar layar atau tab tidak aktif.
-- **Frame pacing adaptif**: beranda berhenti menggambar saat tab tersembunyi atau cerita sudah lewat layar; jika ritme frame melemah, laju turun otomatis ke ~30 fps. Refleksi air, DPR, hujan glif, dan jumlah pilar dikurangi pada perangkat lemah (`hardwareConcurrency`/`deviceMemory` rendah).
+- **Frame pacing adaptif**: halaman Kisah berhenti menggambar saat tab tersembunyi atau cerita sudah lewat layar; jika ritme frame melemah, laju turun otomatis ke ~30 fps. Refleksi air, DPR, hujan glif, dan jumlah pilar dikurangi pada perangkat lemah (`hardwareConcurrency`/`deviceMemory` rendah). Dashboard beranda hanya memakai kanvas spesimen ringan.
 - **Deteksi perangkat lemah**: `storyWorld` memakai mode `lowPower` bila layar < 760 px atau jumlah core ≤ 4; pixel ratio dibatasi.
-- **Fallback WebGL2**: bila tidak tersedia, beranda memakai latar CSS dan lab menampilkan diagram 2D (tombol 3D disembunyikan).
+- **Fallback WebGL2**: bila tidak tersedia, dashboard tetap tampil dengan latar CSS + kanvas spesimen 2D, dan lab menampilkan diagram 2D (tombol 3D disembunyikan).
 - **Reduced motion**: animasi kamera, parallax, dan rotasi otomatis dimatikan.
 - **Catatan ukuran bundle**: chunk `marble` ± 570 kB (≈ 142 kB gzip) memicu peringatan Vite; masih dapat dipecah lebih lanjut bila perlu.
 

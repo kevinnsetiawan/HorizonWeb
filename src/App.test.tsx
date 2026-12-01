@@ -10,11 +10,19 @@ describe('AlgoVis UI & Accessibility', () => {
     window.localStorage.clear()
   })
 
-  it('renders the home hero and navigates to each simulation module', () => {
+  it('renders the dashboard and navigates to each simulation module', () => {
     render(<App />)
 
     expect(
-      screen.getByRole('heading', {level:1, name:/Kisah Algoritma/i}),
+      screen.getByRole('heading', {
+        level: 1,
+        name: /Belajar algoritma lewat simulasi ruang 3D/i,
+      }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kisah' }))
+    expect(
+      screen.getByRole('heading', { level: 1, name: /Kisah Algoritma/i }),
     ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sorting' }))

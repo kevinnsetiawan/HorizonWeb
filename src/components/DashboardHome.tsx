@@ -1,166 +1,119 @@
-import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowRight, Box, Move, Pause, Play } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, BookOpen } from 'lucide-react'
 import { HeroScene3D } from './three/HeroScene3D'
+import type { Specimen } from './three/specimens'
+import './DashboardHome.css'
 
 export type DashboardTab = 'home' | 'sorting' | 'pathfinding' | 'logic' | 'quiz'
 
-const modules = [
+interface DashboardHomeProps {
+  onNavigate: (tab: DashboardTab) => void
+  onOpenStory: () => void
+}
+
+interface LabEntry {
+  id: Exclude<DashboardTab, 'home'>
+  title: string
+  subtitle: string
+  detail: string
+  preview: Specimen
+}
+
+const LAB_ENTRIES: LabEntry[] = [
   {
     id: 'sorting',
-    art: 'sorting',
-    title: 'Sorting',
-    text: 'Ikuti setiap perbandingan dan pertukaran hingga data terurut.',
+    title: 'Arena Sorting 3D',
+    subtitle: 'Bubble, Selection, Insertion & Quick Sort dengan jejak pseudocode.',
     detail: '4 algoritma',
+    preview: 'sorting',
   },
   {
     id: 'pathfinding',
-    art: 'network',
-    title: 'Pathfinding',
-    text: 'Bangun labirin dan temukan jalur terpendek melintasi grid.',
+    title: 'Labirin Pathfinding 3D',
+    subtitle: 'Gambar rintangan di grid 10 × 16 dan bandingkan BFS, Dijkstra, serta A*.',
     detail: '3 algoritma',
+    preview: 'network',
   },
   {
     id: 'logic',
-    art: 'chip',
-    title: 'Gerbang logika',
-    text: 'Ubah input biner dan telusuri aliran sinyal dalam sirkuit.',
+    title: 'PCB Gerbang Logika 3D',
+    subtitle: 'Sakelar biner untuk AND, OR, NOT, XOR, NAND & Half-Adder.',
     detail: '6 sirkuit',
+    preview: 'chip',
   },
-] as const
-const models = [
-  { id: 'knot', tab: 'Simpul', name: 'Simpul torus', code: 'T(2,3)', target:'sorting', action:'Coba lab sorting' },
-  { id: 'sorting', tab: 'Batang', name: 'Susunan batang', code: 'A[i]', target:'sorting', action:'Coba lab sorting' },
-  { id: 'network', tab: 'Medan', name: 'Medan pencarian', code: 'G(V,E)', target:'pathfinding', action:'Coba lab pathfinding' },
-  { id: 'chip', tab: 'Sirkuit', name: 'Sirkuit logika', code: '0 / 1', target:'logic', action:'Coba lab logika' },
-] as const
+  {
+    id: 'quiz',
+    title: 'Kuis Evaluasi',
+    subtitle: 'Enam soal lintas topik dengan pembahasan instan dan skor otomatis.',
+    detail: '6 soal',
+    preview: 'knot',
+  },
+]
 
-export function DashboardHome({
-  onNavigate,
-}: {
-  onNavigate: (tab: DashboardTab) => void
-}) {
-  const [modelIndex, setModelIndex] = useState(0)
-  const [rotating, setRotating] = useState(
-    () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-  )
-  useEffect(() => {
-    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-    const change = () => setRotating(!media.matches)
-    media?.addEventListener('change', change)
-    return () => media?.removeEventListener('change', change)
-  }, [])
-  const model = models[modelIndex]
+export function DashboardHome({ onNavigate, onOpenStory }: DashboardHomeProps) {
+  const [preview, setPreview] = useState<Specimen>('network')
 
   return (
-    <>
-      <section className="hero-spread" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <h1 id="hero-title">
-            Algoritma
-            <br />
-            dalam gerak.
-          </h1>
-          <p className="hero-deck">
-            Lihat bagaimana komputer mengurutkan angka, memilih jalan, dan menjumlahkan bit. Kamu memegang kendali di setiap langkah.
-          </p>
-          <div className="hero-actions">
-            <button
-              className="primary-action"
-              onClick={() => onNavigate(model.target)}
-            >
-              {model.action} <ArrowRight size={17} aria-hidden="true" />
-            </button>
-            <a className="text-action" href="#laboratorium">
-              Lihat semua lab <ArrowDown size={14} />
-            </a>
-          </div>
+    <section className="dashboard-hero" aria-labelledby="dashboard-title">
+      <div className="dashboard-hero__scene" aria-hidden="true">
+        <div className="dashboard-hero__specimen">
+          <HeroScene3D kind={preview} rotating />
         </div>
-        <figure className="specimen-instrument">
-          <div className="instrument-head">
-            <span className="instrument-notation">{model.code}</span>
-            <button
-              aria-label={rotating ? 'Jeda rotasi' : 'Putar otomatis'}
-              title={rotating ? 'Jeda rotasi' : 'Putar otomatis'}
-              onClick={() => setRotating(!rotating)}
-            >
-              {rotating ? <Pause size={13} /> : <Play size={13} />}
-            </button>
-          </div>
-          <div className={'specimen-stage model-' + model.id}>
-            <div className="orbit-guide" aria-hidden="true" />
-            <div className="orbit-guide minor" aria-hidden="true" />
-            <i className="fiducial one" aria-hidden="true" />
-            <i className="fiducial two" aria-hidden="true" />
-            <HeroScene3D
-              kind={model.id}
-              interactive
-              rotating={rotating}
-              label={
-                model.name +
-                '. Seret atau gunakan tombol panah untuk memutar. Tekan plus atau minus untuk memperbesar atau memperkecil.'
-              }
-            />
-          </div>
-          <figcaption>
-            <div className="model-caption">
-              <div className="model-name">
-                <Box size={15} /> {model.name}
-              </div>
-              <span className="orbit-hint">
-                <Move size={12} /> Seret untuk memutar
-              </span>
-            </div>
-            <div className="model-switch" aria-label="Pilih objek">
-              {models.map((m, i) => (
-                <button
-                  key={m.id}
-                  aria-pressed={i === modelIndex}
-                  onClick={() => setModelIndex(i)}
-                >
-                  {m.tab}
-                </button>
-              ))}
-            </div>
-          </figcaption>
-        </figure>
-      </section>
+      </div>
 
-      <section
-        className="module-index"
-        id="laboratorium"
-        aria-labelledby="index-heading"
-      >
-        <div className="module-heading">
-          <h2 id="index-heading">Pilih laboratorium</h2>
+      <div className="dashboard-hero__intro">
+        <p className="dashboard-kicker">AlgoVis Studio</p>
+        <h1 id="dashboard-title" className="dashboard-title">
+          Belajar algoritma lewat simulasi ruang 3D.
+        </h1>
+        <p className="dashboard-lede">
+          Ubah konsep abstrak informatika menjadi eksperimen visual yang bisa diputar,
+          dijeda per langkah, dan dimodifikasi langsung di browser.
+        </p>
+
+        <div className="dashboard-actions">
+          <button
+            type="button"
+            className="dash-button dash-button--primary"
+            onClick={() => onNavigate('sorting')}
+          >
+            Mulai simulasi <ArrowRight size={17} aria-hidden="true" />
+          </button>
+          <button type="button" className="dash-button" onClick={onOpenStory}>
+            <BookOpen size={16} aria-hidden="true" /> Buka Kisah Algoritma
+          </button>
+          <button
+            type="button"
+            className="dash-button dash-button--ghost"
+            onClick={() => onNavigate('quiz')}
+          >
+            Kuis evaluasi
+          </button>
         </div>
-        <div className="module-cards">
-          {modules.map(({ id, art, title, detail, text }) => (
-            <button
-              key={id}
-              className={'module-card module-' + id}
-              onClick={() => onNavigate(id)}
-            >
-              <div className="module-art">
-                <HeroScene3D kind={art} />
-              </div>
-              <div className="module-body">
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </div>
-              <span className="module-detail">{detail}</span>
-              <ArrowRight
-                size={20}
-                className="module-enter"
-                aria-hidden="true"
-              />
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="home-quiz" aria-labelledby="home-quiz-heading">
-        <div><h2 id="home-quiz-heading">Sudah mencoba lab?</h2><p>Uji pemahamanmu lewat enam soal dari ketiga laboratorium.</p></div>
-        <button onClick={()=>onNavigate('quiz')}>Buka kuis <ArrowRight size={17}/></button>
-      </section>
-    </>
+      </div>
+
+      <div className="dashboard-hero__labs" role="group" aria-label="Pilih laboratorium">
+        {LAB_ENTRIES.map((lab, i) => (
+          <button
+            key={lab.id}
+            type="button"
+            className="dash-card"
+            onMouseEnter={() => setPreview(lab.preview)}
+            onFocus={() => setPreview(lab.preview)}
+            onClick={() => onNavigate(lab.id)}
+          >
+            <span className="dash-card__index" aria-hidden="true">
+              {['I', 'II', 'III', 'IV'][i]}
+            </span>
+            <h2>{lab.title}</h2>
+            <p>{lab.subtitle}</p>
+            <span className="dash-card__foot">
+              <span>{lab.detail}</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }

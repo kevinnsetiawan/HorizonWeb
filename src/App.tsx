@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import type { DashboardTab } from './components/DashboardHome'
+import { DashboardHome } from './components/DashboardHome'
 import { StoryHome } from './components/story/StoryHome'
 import { Preloader } from './components/Preloader'
 
@@ -24,12 +25,16 @@ import { SortingLab } from './components/SortingLab'
 
 const tabs = [
   { id: 'home', label: 'Beranda' },
+  { id: 'kisah', label: 'Kisah' },
   { id: 'sorting', label: 'Sorting' },
   { id: 'pathfinding', label: 'Pathfinding' },
   { id: 'logic', label: 'Logika' },
   { id: 'quiz', label: 'Kuis' },
 ] as const
-function tabFromUrl(): DashboardTab {
+
+type Route = DashboardTab | 'kisah'
+
+function tabFromUrl(): Route {
   return (
     tabs.find((item) => item.id === window.location.hash.slice(1))?.id ?? 'home'
   )
@@ -43,7 +48,7 @@ function readPreference(name:string, fallback:boolean) {
 }
 
 export function App() {
-  const [tab, setTab] = useState<DashboardTab>(tabFromUrl)
+  const [tab, setTab] = useState<Route>(tabFromUrl)
   const [loaded, setLoaded] = useState(false)
   // Kartu-kartu sedikit miring mengikuti kursor (3D), kembali tegak saat ditinggal.
   useEffect(() => {
@@ -104,6 +109,15 @@ export function App() {
     main.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [tab])
+  // Dashboard tidak memuat dunia 3D berat, jadi preloader boleh ditutup
+  // setelah font siap tanpa menunggu event dari halaman cerita.
+  useEffect(() => {
+    if (tab !== 'home') return
+    const id = window.setTimeout(() => {
+      window.dispatchEvent(new Event('algovis:ready'))
+    }, 0)
+    return () => window.clearTimeout(id)
+  }, [tab])
   useEffect(() => {
     document.documentElement.classList.toggle('large-type', large)
     return () => document.documentElement.classList.remove('large-type')
@@ -126,7 +140,7 @@ export function App() {
       document.removeEventListener('keydown', escape)
     }
   }, [menu])
-  function navigate(next: DashboardTab) {
+  function navigate(next: Route) {
     setMenu(null)
     setTab(next)
     window.location.hash = next
@@ -135,11 +149,11 @@ export function App() {
   return (
     <div
       className={
-        'studio ' + (dark ? 'dark ' : '') + (contrast ? 'high-contrast ' : '') + (tab === 'home' ? 'is-home ' : '') + (loaded ? 'is-loaded' : 'is-loading')
+        'studio ' + (dark ? 'dark ' : '') + (contrast ? 'high-contrast ' : '') + (tab === 'kisah' ? 'is-home ' : '') + (tab === 'home' ? 'is-dashboard ' : '') + (loaded ? 'is-loaded' : 'is-loading')
       }
     >
       {!loaded && <Preloader onDone={() => setLoaded(true)} />}
-      {loaded && tab !== 'home' && canAmbient() && (
+      {loaded && tab !== 'home' && tab !== 'kisah' && canAmbient() && (
         <Suspense fallback={null}>
           <AmbientField />
         </Suspense>
@@ -233,10 +247,17 @@ export function App() {
           )}
         </div>
       </header>
-      <main id="main" tabIndex={-1} ref={main} className={tab === 'home' ? 'story-main' : 'shell'}>
-        {tab === 'home' ? (
-          <StoryHome onNavigate={navigate} dark={dark} />
-        ) : (
+      <main
+        id="main"
+        tabIndex={-1}
+        ref={main}
+        className={tab === 'kisah' ? 'story-main' : tab === 'home' ? 'dashboard-main' : 'shell'}
+      >
+        {tab === 'home' && (
+          <DashboardHome onNavigate={navigate} onOpenStory={() => navigate('kisah')} />
+        )}
+        {tab === 'kisah' && <StoryHome onNavigate={navigate} dark={dark} />}
+        {tab !== 'home' && tab !== 'kisah' && (
           <div className={'lab-page lab-' + tab} key={tab}>
             <button className="back-link" onClick={() => navigate('home')}>
               <ArrowLeft size={14} /> Kembali ke beranda

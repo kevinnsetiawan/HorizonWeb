@@ -1,89 +1,334 @@
+/* ==================================================================
+   Dashboard beranda — tata letak & tema studio (mengacu pada desain
+   Calvin), dengan specimen 3D zendroi sebagai panggungnya.
+   ================================================================== */
+
 .dashboard-hero {
-  --hero-focus: #1d4ed8;
-  --hero-scene-overlay:
-    linear-gradient(90deg, rgb(249 251 255 / 75%), rgb(249 251 255 / 25%) 34%, transparent 55%),
-    linear-gradient(180deg, #f4f7fc 4%, rgb(244 247 252 / 92%) 18%, rgb(244 247 252 / 62%) 27%, transparent 40%);
+  --dash-bg: #edf3fc;
+  --dash-bg-soft: #f8fbff;
+  --dash-ink: #101a2c;
+  --dash-muted: #465a75;
+  --dash-line: rgb(29 78 216 / 0.16);
+  --dash-panel: rgb(255 255 255 / 0.74);
+  --dash-panel-hover: rgb(255 255 255 / 0.94);
+  --dash-primary: #1d4ed8;
+  --dash-primary-ink: #ffffff;
+  --dash-primary-hover: #1e40af;
+  --dash-focus: #1d4ed8;
+
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  min-height: clamp(40rem, 53vw, 53.5rem);
+  min-height: calc(100svh - 4.7rem);
   overflow: hidden;
-  padding: var(--page-gutter);
-  color: #161e2e;
-  background: #f0f5fd;
+  padding: clamp(1.4rem, 3.4vw, 3.4rem) clamp(1.1rem, 3.2vw, 3.2rem);
+  color: var(--dash-ink);
+  background:
+    radial-gradient(70% 65% at 78% 24%, rgb(96 165 250 / 0.22), transparent 70%),
+    radial-gradient(45% 45% at 12% 92%, rgb(191 219 254 / 0.5), transparent 70%),
+    linear-gradient(180deg, var(--dash-bg-soft), var(--dash-bg));
 }
 
 .dark .dashboard-hero {
-  --hero-focus: #a5f3fc;
-  --hero-scene-overlay:
-    linear-gradient(90deg, rgb(12 12 14 / 88%), rgb(12 12 14 / 38%) 36%, transparent 67%),
-    linear-gradient(180deg, #0c0c0e 3%, rgb(12 12 14 / 46%) 25%, transparent 63%, rgb(12 12 14 / 32%));
-  color: #fafafa;
-  background: #0c0c0e;
+  --dash-bg: #08080a;
+  --dash-bg-soft: #0d0d10;
+  --dash-ink: #f4f4f5;
+  --dash-muted: #a1a1aa;
+  --dash-line: rgb(255 255 255 / 0.14);
+  --dash-panel: rgb(24 24 27 / 0.72);
+  --dash-panel-hover: rgb(39 39 42 / 0.92);
+  --dash-primary: #fafafa;
+  --dash-primary-ink: #09090b;
+  --dash-primary-hover: #e4e4e7;
+  --dash-focus: #a5f3fc;
+  background:
+    radial-gradient(70% 65% at 78% 24%, rgb(59 130 246 / 0.16), transparent 70%),
+    radial-gradient(45% 45% at 10% 92%, rgb(30 64 175 / 0.22), transparent 70%),
+    linear-gradient(180deg, var(--dash-bg-soft), var(--dash-bg));
 }
+
+/* ---------- Panggung specimen 3D zendroi ---------- */
 
 .dashboard-hero__scene {
   position: absolute;
-  z-index: -1;
   inset: 0;
-  background: var(--studio-scene-background);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.dashboard-hero__specimen {
+  position: absolute;
+  top: 42%;
+  right: -4%;
+  width: min(62%, 60rem);
+  height: min(78%, 48rem);
+  transform: translateY(-50%);
+  opacity: 0.95;
 }
 
 .dashboard-hero__scene::after {
   position: absolute;
   inset: 0;
-  pointer-events: none;
   content: '';
-  background: var(--hero-scene-overlay);
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      var(--dash-bg) 0%,
+      color-mix(in srgb, var(--dash-bg) 78%, transparent) 34%,
+      transparent 62%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--dash-bg) 55%, transparent) 0%,
+      transparent 22%,
+      transparent 72%,
+      var(--dash-bg) 100%
+    );
 }
 
-.dashboard-hero__intro,
-.dashboard-hero__labs {
-  pointer-events: none;
-}
+/* ---------- Teks utama ---------- */
 
 .dashboard-hero__intro {
-  margin-block: clamp(1.25rem, 2vw, 1.75rem) 3rem;
+  position: relative;
+  z-index: 1;
+  max-width: 46rem;
+  padding-top: clamp(0.5rem, 2vw, 1.6rem);
 }
 
-.dashboard-hero__title {
-  max-width: 9em;
-  font-size: clamp(2.3rem, 4.4vw, 4.5rem);
-  line-height: 1.06;
-  letter-spacing: -0.055em;
+.dashboard-kicker {
+  margin: 0 0 clamp(1rem, 2vw, 1.6rem);
+  font: 600 0.72rem/1.2 'Oswald', ui-sans-serif, sans-serif;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #1d4ed8;
 }
 
-.dashboard-hero__labs {
-  margin-top: auto;
+.dark .dashboard-kicker {
+  color: #93c5fd;
 }
 
-.dashboard-hero__labs > button {
+.dashboard-title {
+  margin: 0;
+  max-width: 15ch;
+  font-size: clamp(2.35rem, 4.6vw, 4.6rem);
+  line-height: 1.03;
+  letter-spacing: -0.05em;
+  font-weight: 760;
+  text-wrap: balance;
+}
+
+.dashboard-lede {
+  margin: clamp(1.1rem, 2vw, 1.6rem) 0 0;
+  max-width: 39rem;
+  font-size: clamp(1rem, 1.25vw, 1.28rem);
+  line-height: 1.62;
+  color: var(--dash-muted);
+}
+
+.dashboard-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: clamp(8.25rem, 9.2vw, 9.625rem);
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: clamp(1.4rem, 2.4vw, 2.1rem);
 }
 
-.dashboard-hero button:focus-visible {
-  outline: 2px solid var(--hero-focus);
+.dash-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border: 1px solid var(--dash-line);
+  border-radius: 0.8rem;
+  background: var(--dash-panel);
+  color: var(--dash-ink);
+  font-size: 0.94rem;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.dash-button:hover {
+  border-color: color-mix(in srgb, var(--dash-primary) 55%, var(--dash-line));
+  background: var(--dash-panel-hover);
+  transform: translateY(-1px);
+}
+
+.dash-button--primary {
+  border-color: transparent;
+  background: var(--dash-primary);
+  color: var(--dash-primary-ink);
+  box-shadow: 0 12px 26px -14px rgb(29 78 216 / 0.65);
+}
+
+.dash-button--primary:hover {
+  background: var(--dash-primary-hover);
+  border-color: transparent;
+}
+
+.dash-button--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--dash-muted);
+}
+
+.dash-button--ghost:hover {
+  background: transparent;
+  color: var(--dash-ink);
+}
+
+.dash-button:focus-visible,
+.dash-card:focus-visible {
+  outline: 2px solid var(--dash-focus);
   outline-offset: 2px;
 }
 
-@media (max-width: 767px) {
+/* ---------- Kartu laboratorium ---------- */
+
+.dashboard-hero__labs {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.7rem, 1.1vw, 1.1rem);
+  margin-top: auto;
+  padding-top: clamp(2.5rem, 6vw, 5rem);
+}
+
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: clamp(10.5rem, 13vw, 12.5rem);
+  padding: clamp(1.05rem, 1.6vw, 1.5rem);
+  text-align: left;
+  color: var(--dash-ink);
+  background: var(--dash-panel);
+  border: 1px solid var(--dash-line);
+  border-radius: 1.35rem;
+  cursor: pointer;
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 22px 45px -38px rgb(15 23 42 / 0.55);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.dash-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--dash-primary) 45%, var(--dash-line));
+  background: var(--dash-panel-hover);
+}
+
+.dash-card__index {
+  font: 600 0.66rem/1 'Oswald', ui-sans-serif, sans-serif;
+  letter-spacing: 0.22em;
+  color: color-mix(in srgb, var(--dash-ink) 42%, transparent);
+}
+
+.dash-card h2 {
+  margin: 0;
+  font-size: clamp(1.02rem, 1.15vw, 1.22rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.dash-card p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--dash-muted);
+}
+
+.dash-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.85rem;
+  font: 500 0.68rem/1.2 'Oswald', ui-sans-serif, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--dash-ink) 55%, transparent);
+}
+
+.dash-card:hover .dash-card__foot {
+  color: var(--dash-focus);
+}
+
+/* ---------- Header di halaman dashboard ---------- */
+
+.studio.is-dashboard .masthead {
+  background: var(--dash-bg, #edf3fc);
+  border-bottom-color: rgb(29 78 216 / 0.12);
+}
+
+.dark .studio.is-dashboard .masthead,
+.studio.is-dashboard.dark .masthead {
+  background: #08080a;
+  border-bottom-color: rgb(255 255 255 / 0.1);
+}
+
+.dashboard-main {
+  display: block;
+  width: 100%;
+}
+
+/* ---------- Responsif ---------- */
+
+@media (max-width: 1100px) {
+  .dashboard-hero__labs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
   .dashboard-hero {
-    --hero-scene-overlay: linear-gradient(180deg, #f4f7fc 4%, rgb(244 247 252 / 85%) 30%, transparent 61%, rgb(244 247 252 / 45%));
+    min-height: 0;
+    padding-bottom: 2rem;
   }
 
-  .dark .dashboard-hero {
-    --hero-scene-overlay: linear-gradient(180deg, #0c0c0e 4%, rgb(12 12 14 / 75%) 29%, transparent 60%, rgb(12 12 14 / 45%));
+  .dashboard-hero__specimen {
+    top: 8%;
+    right: -18%;
+    width: 92%;
+    height: 52%;
+    transform: none;
+    opacity: 0.42;
   }
 
-  .dashboard-hero__intro {
-    margin-bottom: clamp(9rem, 32vw, 14rem);
+  .dashboard-hero__scene::after {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--dash-bg) 70%, transparent) 0%, transparent 34%, var(--dash-bg) 88%),
+      linear-gradient(90deg, var(--dash-bg) 0%, transparent 55%);
   }
 
-  .dashboard-hero__labs > button {
-    min-height: 6rem;
+  .dashboard-title {
+    max-width: 18ch;
+  }
+
+  .dashboard-hero__labs {
+    grid-template-columns: 1fr;
+    padding-top: 2.4rem;
+  }
+
+  .dash-card {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-button,
+  .dash-card {
+    transition: none;
   }
 }
