@@ -203,6 +203,8 @@ export function PathfindingScene3D({
       const h = container.clientHeight || 360
       camera.aspect = w / h
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI * 42 / 360) * Math.max(1, 1.65 / camera.aspect)))
+      // Layar penuh (desktop): kamera menjauh agar objek muat di ruang antara panel kaca.
+      camera.zoom = h > 560 ? (w / h > 1.35 ? 0.5 : 0.7) : 1
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
     }

@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { GemConfig, GemMaterial, GemShape } from './chapters'
 import { canvasTexture, columnGeometry, marbleTexture, rng } from '../three/marble'
+import { GlyphRain } from '../three/glyphRain'
 
 /* ------------------------------------------------------------------ */
 /*  Utilitas                                                           */
@@ -125,9 +126,8 @@ export class StoryWorld {
   private shards: THREE.InstancedMesh
   private shardData: { dir: THREE.Vector3; spin: THREE.Vector3; rot: THREE.Euler; scale: THREE.Vector3 }[] = []
 
-  // kelopak
-  private petals: THREE.InstancedMesh
-  private petalData: { x: number; y: number; z: number; speed: number; sway: number; phase: number; spin: THREE.Vector3; scale: number }[] = []
+  // hujan karakter terenkripsi
+  private rain: GlyphRain
 
   // babak
   private astrolabe: THREE.Group[] = []
@@ -208,7 +208,15 @@ export class StoryWorld {
     this.buildMist()
     this.buildHero()
     this.shards = this.buildShards()
-    this.petals = this.buildPetals()
+    this.rain = new GlyphRain({
+      drops: opts.lowPower ? 48 : 110,
+      tail: opts.lowPower ? 8 : 11,
+      area: { x: 30, y: 14, z: 20 },
+      fog: { color: THEMES.light.mist.clone(), near: 9, far: 42 },
+      seed: 99,
+    })
+    this.scene.add(this.rain.mesh)
+    this.disposables.push(this.rain)
     this.buildAsal()
     this.buildSorting()
     this.buildMaze()
@@ -349,39 +357,6 @@ export class StoryWorld {
       mesh.setColorAt(i, palette[i % palette.length])
     }
     mesh.visible = false
-    mesh.frustumCulled = false
-    this.disposables.push(geo, mat, mesh)
-    return this.add(mesh)
-  }
-
-  private buildPetals() {
-    const shape = new THREE.Shape()
-    shape.moveTo(0, -0.16)
-    shape.bezierCurveTo(0.13, -0.1, 0.17, 0.08, 0, 0.17)
-    shape.bezierCurveTo(-0.17, 0.08, -0.13, -0.1, 0, -0.16)
-    const geo = new THREE.ShapeGeometry(shape, 8)
-    const pos = geo.attributes.position as THREE.BufferAttribute
-    for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getX(i) * pos.getX(i) * 2.4)
-    geo.computeVertexNormals()
-    const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.55, metalness: 0.05 })
-    const count = this.opts.lowPower ? 70 : 170
-    const mesh = new THREE.InstancedMesh(geo, mat, count)
-    const crimson = ['#c8102e', '#dd2a46', '#a30a25', '#e8455d'].map((c) => new THREE.Color(c))
-    const gold = new THREE.Color('#d7b16b')
-    const random = rng(99)
-    for (let i = 0; i < count; i++) {
-      this.petalData.push({
-        x: (random() - 0.5) * 30,
-        y: random() * 13,
-        z: -random() * 26 + 4,
-        speed: 0.35 + random() * 0.55,
-        sway: 0.3 + random() * 0.9,
-        phase: random() * 10,
-        spin: new THREE.Vector3(random() * 2, random() * 2, random() * 2),
-        scale: 0.7 + random() * 0.9,
-      })
-      mesh.setColorAt(i, random() > 0.86 ? gold : crimson[i % crimson.length])
-    }
     mesh.frustumCulled = false
     this.disposables.push(geo, mat, mesh)
     return this.add(mesh)
@@ -602,6 +577,8 @@ export class StoryWorld {
     this.hemi.groundColor.set(dark ? '#2a2230' : '#d8cfd6')
     this.sun.intensity = t.sun
     this.renderer.toneMappingExposure = t.exposure
+    this.rain?.setDark(dark)
+    this.rain?.setFogColor(t.mist)
     this.scene.traverse((o) => {
       if (o.name === 'mist') ((o as THREE.Sprite).material as THREE.SpriteMaterial).color.set(dark ? '#3a3342' : '#ffffff')
     })
@@ -636,7 +613,7 @@ export class StoryWorld {
 
     this.updateCamera(p)
     this.updateHero(p, dt)
-    this.updatePetals(dt * motion)
+    this.updateRain(dt * motion)
     this.updateChapters(p, dt * motion)
     this.updateGem(p, dt)
 
@@ -747,25 +724,12 @@ export class StoryWorld {
     }
   }
 
-  private updatePetals(dt: number) {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3()
-    const anchor = this.camera.position
+  private updateRain(dt: number) {
     const forward = new THREE.Vector3()
     this.camera.getWorldDirection(forward)
-    this.petalData.forEach((d, i) => {
-      d.y -= d.speed * dt
-      d.phase += dt
-      if (d.y < -0.2) {
-        d.y = 12 + Math.random() * 2
-      }
-      v.set(anchor.x + d.x + Math.sin(d.phase * d.sway) * 0.8, d.y, anchor.z + forward.z * 8 + d.z)
-      e.set(d.phase * d.spin.x, d.phase * d.spin.y, d.phase * d.spin.z)
-      q.setFromEuler(e)
-      s.setScalar(d.scale)
-      m.compose(v, q, s)
-      this.petals.setMatrixAt(i, m)
-    })
-    this.petals.instanceMatrix.needsUpdate = true
+    const anchor = this.camera.position.clone().addScaledVector(forward, 4)
+    anchor.y = 0
+    this.rain.update(dt, anchor, 0)
   }
 
   private updateChapters(p: number, dt: number) {
@@ -931,7 +895,7 @@ export class StoryWorld {
 /*  Permata: bentuk & material                                          */
 /* ------------------------------------------------------------------ */
 
-function gemGeometry(shape: GemShape): THREE.BufferGeometry {
+export function gemGeometry(shape: GemShape): THREE.BufferGeometry {
   switch (shape) {
     case 'oktahedron':
       return new THREE.OctahedronGeometry(1.3)
@@ -951,7 +915,7 @@ function gemGeometry(shape: GemShape): THREE.BufferGeometry {
   }
 }
 
-function gemMaterial(kind: GemMaterial, hue: number | null, shape: GemShape, marbleMap: THREE.Texture | null): THREE.Material {
+export function gemMaterial(kind: GemMaterial, hue: number | null, shape: GemShape, marbleMap: THREE.Texture | null): THREE.Material {
   const faceted = shape !== 'kubus' && shape !== 'simpul'
   const tint = hue === null ? null : new THREE.Color().setHSL(hue / 360, 0.62, 0.56)
   const base = { flatShading: faceted }

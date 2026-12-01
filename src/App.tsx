@@ -49,7 +49,10 @@ export function App() {
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce), (pointer: coarse)').matches) return
     let current: HTMLElement | null = null
+    const root = document.documentElement
     const move = (e: PointerEvent) => {
+      root.style.setProperty('--mx', ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3))
+      root.style.setProperty('--my', ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3))
       const el = (e.target as Element | null)?.closest?.(TILT_TARGETS) as HTMLElement | null
       if (current && current !== el) {
         current.style.removeProperty('--rx')

@@ -6,6 +6,7 @@ import '@fontsource/pinyon-script/400.css'
 import '@fontsource-variable/oswald/wght.css'
 import './labs.css'
 import './story.css'
+import './space.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

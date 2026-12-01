@@ -147,6 +147,8 @@ export function SortingScene3D({ step, onReady, onUnavailable }: SortingScene3DP
       const h = container.clientHeight || 340
       camera.aspect = w / h
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI * 40 / 360) * Math.max(1, 1.65 / camera.aspect)))
+      // Layar penuh (desktop): kamera menjauh agar objek muat di ruang antara panel kaca.
+      camera.zoom = h > 560 ? (w / h > 1.35 ? 0.62 : 0.8) : 1
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
     }

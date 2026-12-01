@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, RotateCcw, X } from 'lucide-react'
 import { LabHeading } from './LabWorkbench'
+import type { QuizEventDetail, QuizResult } from './three/QuizStage'
+
+const QuizStage = lazy(() => import('./three/QuizStage'))
+const canStage = () => typeof window.WebGL2RenderingContext !== 'undefined'
 
 interface Question {
   id: string
@@ -119,6 +123,19 @@ export function QuizChallenge() {
   useEffect(()=>{
     try {sessionStorage.setItem(QUIZ_KEY,JSON.stringify(answers))} catch { /* Browser storage can be disabled. */ }
   },[answers])
+  // Kabari panggung 3D: hasil per soal + jawaban terbaru (untuk denyut / getar permata).
+  const prevAnswers = useRef(answers)
+  useEffect(()=>{
+    const results:QuizResult[] = QUESTIONS.map(q=>answers[q.id]===undefined?null:answers[q.id]===q.correctIndex?'benar':'salah')
+    const fresh = QUESTIONS.filter(q=>answers[q.id]!==undefined && prevAnswers.current[q.id]===undefined)
+    const last: QuizEventDetail['last'] = fresh.length===1 ? (answers[fresh[0].id]===fresh[0].correctIndex?'benar':'salah') : undefined
+    prevAnswers.current = answers
+    const send = (detail:QuizEventDetail) => window.dispatchEvent(new CustomEvent('algovis:quiz',{detail}))
+    send({results,last})
+    const reply = () => send({results})
+    window.addEventListener('algovis:quiz-request',reply)
+    return ()=>window.removeEventListener('algovis:quiz-request',reply)
+  },[answers])
   useEffect(()=>{
     if (moveFocus.current) {title.current?.focus();moveFocus.current=false}
   },[index,review])
@@ -131,6 +148,7 @@ export function QuizChallenge() {
     go(next>=0?next:QUESTIONS.findIndex(q=>answers[q.id]===undefined))
   }
   return <section aria-labelledby="quiz-heading">
+    {canStage() && <Suspense fallback={null}><QuizStage/></Suspense>}
     <LabHeading id="quiz-heading" title="Uji pemahaman" description="Enam soal tentang pengurutan, pencarian rute, dan logika biner. Setiap jawaban disertai pembahasan." reading={completed+' / '+QUESTIONS.length} unit="soal terjawab"/>
     <div className="bench-grid quiz-grid">
       <div className="quiz-paper">
