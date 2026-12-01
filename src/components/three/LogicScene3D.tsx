@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { GateType } from '../../algorithms/logicGates'
-import { isWebGLAvailable } from './webglSupport'
+import { createRenderer, driveScene, releaseScene, type ViewportEvents } from './webglSupport'
+import { marbleStage, polishedMaterial } from './marble'
 
-interface LogicScene3DProps {
+export interface LogicScene3DProps {
   gate: GateType
   inputsCount: 1 | 2
   hasCarry?: boolean
@@ -17,6 +18,7 @@ interface LogicScene3DProps {
 }
 
 export function LogicScene3D({
+  onReady, onUnavailable,
   inputsCount,
   hasCarry,
   inputA,
@@ -25,7 +27,7 @@ export function LogicScene3D({
   carry,
   onToggleA,
   onToggleB,
-}: LogicScene3DProps) {
+}: LogicScene3DProps & ViewportEvents) {
   const mountRef = useRef<HTMLDivElement>(null)
   const stateRef = useRef({
     inputsCount,
@@ -37,20 +39,28 @@ export function LogicScene3D({
     onToggleA,
     onToggleB,
   })
-  stateRef.current = {
-    inputsCount,
-    hasCarry: Boolean(hasCarry),
-    inputA,
-    inputB,
-    output,
-    carry: Boolean(carry),
-    onToggleA,
-    onToggleB,
-  }
+
+
+  const redraw = useRef<() => void>(() => {})
+  useEffect(() => {
+    stateRef.current = {
+      inputsCount,
+      hasCarry: Boolean(hasCarry),
+      inputA,
+      inputB,
+      output,
+      carry: Boolean(carry),
+      onToggleA,
+      onToggleB,
+    }
+    redraw.current()
+  })
 
   useEffect(() => {
     const container = mountRef.current
-    if (!container || !isWebGLAvailable()) return
+    if (!container) return
+    const renderer = createRenderer()
+    if (!renderer) { onUnavailable(); return }
 
     const width = container.clientWidth || 680
     const height = container.clientHeight || 290
@@ -59,9 +69,8 @@ export function LogicScene3D({
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100)
     camera.position.set(0, 5.2, 6.4)
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setSize(width, height)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6))
     renderer.shadowMap.enabled = true
     container.appendChild(renderer.domElement)
 
@@ -72,19 +81,16 @@ export function LogicScene3D({
     controls.maxDistance = 12
 
     // Studio Lights
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7))
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.25))
+    const releaseStage = marbleStage(scene, renderer, { radius: 4.9 })
+    const keyLight = new THREE.DirectionalLight(0xfff4ea, 1.5)
     keyLight.position.set(4, 9, 6)
     keyLight.castShadow = true
     scene.add(keyLight)
 
     // PCB Board
     const pcbGeo = new THREE.BoxGeometry(7.6, 0.25, 3.8)
-    const pcbMat = new THREE.MeshStandardMaterial({
-      color: 0x0b1322,
-      roughness: 0.6,
-      metalness: 0.35,
-    })
+    const pcbMat = polishedMaterial(0xefebe7)
     const pcb = new THREE.Mesh(pcbGeo, pcbMat)
     pcb.position.y = -0.125
     pcb.receiveShadow = true
@@ -92,11 +98,7 @@ export function LogicScene3D({
 
     // Central IC Chip Package
     const chipGeo = new THREE.BoxGeometry(1.7, 0.45, 1.7)
-    const chipMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.3,
-      metalness: 0.6,
-    })
+    const chipMat = new THREE.MeshPhysicalMaterial({ color: 0xf3ede4, roughness: 0.14, metalness: 0.05, clearcoat: 1 })
     const chip = new THREE.Mesh(chipGeo, chipMat)
     chip.position.set(0, 0.22, 0)
     chip.castShadow = true
@@ -105,9 +107,11 @@ export function LogicScene3D({
     // Chip top glowing ring
     const ringGeo = new THREE.BoxGeometry(1.3, 0.06, 1.3)
     const ringMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.6,
+      color: 0xd8b06a,
+      metalness: 1,
+      roughness: 0.22,
+      emissive: 0x6b4a12,
+      emissiveIntensity: 0.25,
     })
     const ring = new THREE.Mesh(ringGeo, ringMat)
     ring.position.set(0, 0.46, 0)
@@ -115,13 +119,13 @@ export function LogicScene3D({
 
     // Input Switches (Clickable 3D Pads)
     const switchGeo = new THREE.BoxGeometry(0.75, 0.32, 0.75)
-    const switchAMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3 })
+    const switchAMat = new THREE.MeshStandardMaterial({ color: 0xd6cdd0, roughness: 0.3 })
     const switchA = new THREE.Mesh(switchGeo, switchAMat)
     switchA.position.set(-2.7, 0.16, -0.85)
     switchA.userData = { target: 'A' }
     scene.add(switchA)
 
-    const switchBMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3 })
+    const switchBMat = new THREE.MeshStandardMaterial({ color: 0xd6cdd0, roughness: 0.3 })
     const switchB = new THREE.Mesh(switchGeo, switchBMat)
     switchB.position.set(-2.7, 0.16, 0.85)
     switchB.userData = { target: 'B' }
@@ -129,36 +133,36 @@ export function LogicScene3D({
 
     // Wires
     const wireGeo = new THREE.BoxGeometry(1.8, 0.08, 0.14)
-    const wireAMat = new THREE.MeshStandardMaterial({ color: 0x334155 })
+    const wireAMat = new THREE.MeshStandardMaterial({ color: 0xd6cdd0 })
     const wireA = new THREE.Mesh(wireGeo, wireAMat)
     wireA.position.set(-1.6, 0.05, -0.6)
     wireA.rotation.y = -0.18
     scene.add(wireA)
 
-    const wireBMat = new THREE.MeshStandardMaterial({ color: 0x334155 })
+    const wireBMat = new THREE.MeshStandardMaterial({ color: 0xd6cdd0 })
     const wireB = new THREE.Mesh(wireGeo, wireBMat)
     wireB.position.set(-1.6, 0.05, 0.6)
     wireB.rotation.y = 0.18
     scene.add(wireB)
 
-    const wireOutMat = new THREE.MeshStandardMaterial({ color: 0x334155 })
+    const wireOutMat = new THREE.MeshStandardMaterial({ color: 0xd6cdd0 })
     const wireOut = new THREE.Mesh(wireGeo, wireOutMat)
     wireOut.position.set(1.6, 0.05, -0.4)
     scene.add(wireOut)
 
-    const wireCarryMat = new THREE.MeshStandardMaterial({ color: 0x334155 })
+    const wireCarryMat = new THREE.MeshStandardMaterial({ color: 0xd6cdd0 })
     const wireCarry = new THREE.Mesh(wireGeo, wireCarryMat)
     wireCarry.position.set(1.6, 0.05, 0.6)
     scene.add(wireCarry)
 
     // Output LED Domes
     const ledGeo = new THREE.SphereGeometry(0.36, 24, 16)
-    const ledOutMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.2 })
+    const ledOutMat = new THREE.MeshStandardMaterial({ color: 0xd6cdd0, roughness: 0.2 })
     const ledOut = new THREE.Mesh(ledGeo, ledOutMat)
     ledOut.position.set(2.7, 0.25, -0.4)
     scene.add(ledOut)
 
-    const ledCarryMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.2 })
+    const ledCarryMat = new THREE.MeshStandardMaterial({ color: 0xd6cdd0, roughness: 0.2 })
     const ledCarry = new THREE.Mesh(ledGeo, ledCarryMat)
     ledCarry.position.set(2.7, 0.25, 0.6)
     scene.add(ledCarry)
@@ -189,15 +193,13 @@ export function LogicScene3D({
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
     renderer.domElement.addEventListener('pointerup', onPointerUp)
 
-    const setSignalStyle = (mat: THREE.MeshStandardMaterial, active: boolean, hex = 0x10b981) => {
-      mat.color.setHex(active ? hex : 0x334155)
+    const setSignalStyle = (mat: THREE.MeshStandardMaterial, active: boolean, hex = 0xdcae55) => {
+      mat.color.setHex(active ? hex : 0xd6cdd0)
       mat.emissive.setHex(active ? hex : 0x000000)
-      mat.emissiveIntensity = active ? 0.85 : 0
+      mat.emissiveIntensity = active ? 0.6 : 0
     }
 
-    let frameId = 0
     const animate = () => {
-      frameId = requestAnimationFrame(animate)
       const s = stateRef.current
 
       switchB.visible = s.inputsCount === 2
@@ -217,8 +219,8 @@ export function LogicScene3D({
       setSignalStyle(wireBMat, s.inputB)
       setSignalStyle(wireOutMat, s.output)
       setSignalStyle(ledOutMat, s.output)
-      setSignalStyle(wireCarryMat, s.carry, 0xf59e0b)
-      setSignalStyle(ledCarryMat, s.carry, 0xf59e0b)
+      setSignalStyle(wireCarryMat, s.carry, 0xc8102e)
+      setSignalStyle(ledCarryMat, s.carry, 0xc8102e)
 
       switchA.position.y = s.inputA ? 0.24 : 0.14
       switchB.position.y = s.inputB ? 0.24 : 0.14
@@ -226,41 +228,36 @@ export function LogicScene3D({
       controls.update()
       renderer.render(scene, camera)
     }
-    animate()
 
     const handleResize = () => {
       if (!container) return
       const w = container.clientWidth || 680
       const h = container.clientHeight || 290
       camera.aspect = w / h
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI * 40 / 360) * Math.max(1, 1.65 / camera.aspect)))
+      // Layar penuh (desktop): kamera menjauh agar objek muat di ruang antara panel kaca.
+      camera.zoom = h > 560 ? (w / h > 1.35 ? 0.62 : 0.8) : 1
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
     }
-    window.addEventListener('resize', handleResize)
+    const loop = driveScene(container, controls, animate, handleResize)
+    redraw.current = loop.wake
+    renderer.domElement.addEventListener('webglcontextlost', onUnavailable)
+    onReady()
 
     return () => {
-      window.removeEventListener('resize', handleResize)
+      loop.stop()
+      renderer.domElement.removeEventListener('webglcontextlost', onUnavailable)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
-      cancelAnimationFrame(frameId)
       controls.dispose()
-      renderer.dispose()
+      releaseStage()
+      releaseScene(scene, renderer)
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement)
       }
     }
-  }, [])
+  }, [onReady, onUnavailable])
 
-  return (
-    <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-      <div
-        ref={mountRef}
-        className="h-[270px] w-full cursor-pointer sm:h-[300px]"
-        aria-label="Sirkuit PCB 3D interaktif (klik sakelar 3D atau seret untuk memutar)"
-      />
-      <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-300 backdrop-blur">
-        3D PCB • Klik Sakelar 3D / Putar Kamera
-      </div>
-    </div>
-  )
+  return <div ref={mountRef} className="webgl-mount" aria-label="Sirkuit gerbang logika 3D"/>
 }

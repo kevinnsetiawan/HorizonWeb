@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { toKey, type Coord, type PathfindingStep } from '../../algorithms/pathfinding'
-import { isWebGLAvailable } from './webglSupport'
+import { createRenderer, driveScene, releaseScene, type ViewportEvents } from './webglSupport'
+import { marbleStage, polishedMaterial } from './marble'
 
-interface PathfindingScene3DProps {
+export interface PathfindingScene3DProps {
   rows: number
   cols: number
   start: Coord
@@ -15,6 +16,7 @@ interface PathfindingScene3DProps {
 }
 
 export function PathfindingScene3D({
+  onReady, onUnavailable,
   rows,
   cols,
   start,
@@ -22,14 +24,22 @@ export function PathfindingScene3D({
   walls,
   step,
   onTileClick,
-}: PathfindingScene3DProps) {
+}: PathfindingScene3DProps & ViewportEvents) {
   const mountRef = useRef<HTMLDivElement>(null)
   const stateRef = useRef({ start, end, walls, step, onTileClick })
-  stateRef.current = { start, end, walls, step, onTileClick }
+
+
+  const redraw = useRef<() => void>(() => {})
+  useEffect(() => {
+    stateRef.current = { start, end, walls, step, onTileClick }
+    redraw.current()
+  })
 
   useEffect(() => {
     const container = mountRef.current
-    if (!container || !isWebGLAvailable()) return
+    if (!container) return
+    const renderer = createRenderer()
+    if (!renderer) { onUnavailable(); return }
 
     const width = container.clientWidth || 720
     const height = container.clientHeight || 360
@@ -38,9 +48,8 @@ export function PathfindingScene3D({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100)
     camera.position.set(0, 12.5, 11.5)
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setSize(width, height)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6))
     renderer.shadowMap.enabled = true
     container.appendChild(renderer.domElement)
 
@@ -51,23 +60,20 @@ export function PathfindingScene3D({
     controls.maxDistance = 24
 
     // Studio Lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7))
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.25))
+    const releaseStage = marbleStage(scene, renderer, { radius: Math.max(cols, rows) * 0.62 })
+    const keyLight = new THREE.DirectionalLight(0xfff4ea, 1.5)
     keyLight.position.set(8, 16, 10)
     keyLight.castShadow = true
     scene.add(keyLight)
 
-    const accentLight = new THREE.DirectionalLight(0x38bdf8, 0.9)
+    const accentLight = new THREE.DirectionalLight(0xfff1e0, 0.5)
     accentLight.position.set(-10, 6, -8)
     scene.add(accentLight)
 
     // Baseboard
     const boardGeo = new THREE.BoxGeometry(cols + 0.8, 0.3, rows + 0.8)
-    const boardMat = new THREE.MeshStandardMaterial({
-      color: 0x090d16,
-      roughness: 0.7,
-      metalness: 0.3,
-    })
+    const boardMat = polishedMaterial(0xe3ddd9)
     const board = new THREE.Mesh(boardGeo, boardMat)
     board.position.y = -0.2
     board.receiveShadow = true
@@ -84,11 +90,7 @@ export function PathfindingScene3D({
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const key = toKey(r, c)
-        const mat = new THREE.MeshStandardMaterial({
-          color: 0x1e293b,
-          roughness: 0.35,
-          metalness: 0.25,
-        })
+        const mat = polishedMaterial(0xe7e1de)
         const mesh = new THREE.Mesh(tileGeo, mat)
         mesh.position.set(offsetX + c, 0.08, offsetZ + r)
         mesh.scale.y = 0.16
@@ -129,11 +131,10 @@ export function PathfindingScene3D({
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
     renderer.domElement.addEventListener('pointerup', onPointerUp)
 
-    let frameId = 0
     const targetColor = new THREE.Color()
 
     const animate = () => {
-      frameId = requestAnimationFrame(animate)
+      const blend = controls.enableDamping ? 0.24 : 1
       const { start: s, end: e, walls: w, step: cur } = stateRef.current
       const startKey = toKey(s.row, s.col)
       const endKey = toKey(e.row, e.col)
@@ -146,94 +147,85 @@ export function PathfindingScene3D({
         let targetH = 0.16
 
         if (w.has(key)) {
-          targetColor.setHex(0x475569)
-          mat.emissive.setHex(0x0f172a)
+          targetColor.setHex(0x8f8690)
+          mat.emissive.setHex(0x000000)
           mat.emissiveIntensity = 0.2
           targetH = 0.95
         } else if (key === startKey) {
-          targetColor.setHex(0x10b981)
-          mat.emissive.setHex(0x059669)
+          targetColor.setHex(0xc9a058)
+          mat.emissive.setHex(0x5a4214)
           mat.emissiveIntensity = 0.75
           targetH = 0.72
         } else if (key === endKey) {
-          targetColor.setHex(0xf43f5e)
-          mat.emissive.setHex(0xe11d48)
+          targetColor.setHex(0x2a2033)
+          mat.emissive.setHex(0x000000)
           mat.emissiveIntensity = 0.75
           targetH = 0.72
         } else if (pathSet.has(key)) {
-          targetColor.setHex(0x38bdf8)
-          mat.emissive.setHex(0x0284c7)
+          targetColor.setHex(0xc8102e)
+          mat.emissive.setHex(0x6a0818)
           mat.emissiveIntensity = 0.8
           targetH = 0.56
         } else if (cur.current === key) {
-          targetColor.setHex(0xa855f7)
-          mat.emissive.setHex(0x7e22ce)
+          targetColor.setHex(0xe0627a)
+          mat.emissive.setHex(0x6a0818)
           mat.emissiveIntensity = 0.7
           targetH = 0.48
         } else if (frontierSet.has(key)) {
-          targetColor.setHex(0xfbbf24)
-          mat.emissive.setHex(0xb45309)
+          targetColor.setHex(0xdcae55)
+          mat.emissive.setHex(0x6b4a12)
           mat.emissiveIntensity = 0.45
           targetH = 0.34
         } else if (visitedSet.has(key)) {
-          targetColor.setHex(0x0284c7)
-          mat.emissive.setHex(0x0369a1)
+          targetColor.setHex(0xeedfbf)
+          mat.emissive.setHex(0x000000)
           mat.emissiveIntensity = 0.28
           targetH = 0.24
         } else {
-          targetColor.setHex(0x1e293b)
+          targetColor.setHex(0xe7e1de)
           mat.emissive.setHex(0x000000)
           mat.emissiveIntensity = 0
           targetH = 0.14
         }
 
-        mat.color.lerp(targetColor, 0.24)
-        mesh.scale.y += (targetH - mesh.scale.y) * 0.22
+        mat.color.lerp(targetColor, blend)
+        mesh.scale.y += (targetH - mesh.scale.y) * blend
         mesh.position.y = mesh.scale.y / 2
       }
 
       controls.update()
       renderer.render(scene, camera)
     }
-    animate()
 
     const handleResize = () => {
       if (!container) return
       const w = container.clientWidth || 720
       const h = container.clientHeight || 360
       camera.aspect = w / h
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI * 42 / 360) * Math.max(1, 1.65 / camera.aspect)))
+      // Layar penuh (desktop): kamera menjauh agar objek muat di ruang antara panel kaca.
+      camera.zoom = h > 560 ? (w / h > 1.35 ? 0.42 : 0.62) : 1
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
     }
-    window.addEventListener('resize', handleResize)
+    const loop = driveScene(container, controls, animate, handleResize)
+    redraw.current = loop.wake
+    renderer.domElement.addEventListener('webglcontextlost', onUnavailable)
+    onReady()
 
     return () => {
-      window.removeEventListener('resize', handleResize)
+      loop.stop()
+      renderer.domElement.removeEventListener('webglcontextlost', onUnavailable)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
-      cancelAnimationFrame(frameId)
       controls.dispose()
-      boardGeo.dispose()
-      boardMat.dispose()
-      tileGeo.dispose()
-      clickableMeshes.forEach((m) => (m.material as THREE.Material).dispose())
-      renderer.dispose()
+      releaseStage()
+      releaseScene(scene, renderer)
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement)
       }
     }
-  }, [rows, cols])
+  }, [rows, cols, onReady, onUnavailable])
 
-  return (
-    <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-      <div
-        ref={mountRef}
-        className="h-[340px] w-full cursor-pointer sm:h-[380px]"
-        aria-label="Labirin 3D interaktif (klik sel untuk tembok, seret untuk putar kamera)"
-      />
-      <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-300 backdrop-blur">
-        3D WebGL • Klik Sel = Edit • Seret = Putar
-      </div>
-    </div>
-  )
+  return <div ref={mountRef} className="webgl-mount" aria-label="Peta pencarian rute 3D"/>
 }
