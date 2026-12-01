@@ -159,8 +159,8 @@
 .story-index li button,
 .home-quiz {
   background: var(--glass);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
-  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
   border: 1px solid var(--glass-line);
   box-shadow:
     0 14px 30px -22px #1d16264d,
@@ -290,8 +290,8 @@
   padding: 22px 24px 20px;
   border-radius: 8px;
   background: var(--glass);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
-  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
   border: 1px solid var(--glass-line);
   box-shadow:
     0 30px 60px -40px #1d16265e,

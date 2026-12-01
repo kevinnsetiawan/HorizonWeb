@@ -70,7 +70,7 @@ export function LogicScene3D({
     camera.position.set(0, 5.2, 6.4)
 
     renderer.setSize(width, height)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.4))
     renderer.shadowMap.enabled = true
     container.appendChild(renderer.domElement)
 

@@ -20,7 +20,7 @@ export default function AmbientField() {
     } catch {
       return
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.3))
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.domElement.className = 'ambient-canvas'
     renderer.domElement.setAttribute('aria-hidden', 'true')
@@ -58,10 +58,13 @@ export default function AmbientField() {
     if (studio) themeWatch.observe(studio, { attributes: true, attributeFilter: ['class'] })
 
     const anchor = new THREE.Vector3()
-    let raf = 0, last = 0, scrollSmooth = window.scrollY
+    let raf = 0, last = 0, lastDraw = 0, scrollSmooth = window.scrollY
     const tick = (time: number) => {
       raf = requestAnimationFrame(tick)
       if (document.hidden) return
+      // ~33 fps cukup untuk lapisan latar yang halus, dan menghemat GPU.
+      if (time - lastDraw < 30) return
+      lastDraw = time
       const dt = last ? Math.min(0.05, (time - last) / 1000) : 0.016
       last = time
       smoothMouse.lerp(mouse, 0.04)

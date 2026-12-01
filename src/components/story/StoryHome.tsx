@@ -78,7 +78,23 @@ export function StoryHome({ onNavigate, dark }: { onNavigate: (tab: DashboardTab
     }
     let disposed = false
     let world: StoryWorld | null = null
-    const lowPower = window.innerWidth < 760 || (navigator.hardwareConcurrency ?? 8) <= 4
+    const lowPower =
+      window.innerWidth < 900 ||
+      (navigator.hardwareConcurrency ?? 8) <= 4 ||
+      ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+    // Posisi lubang huruf "O" hanya berubah saat layout berubah; ukur maksimal
+    // empat kali per detik agar tidak memicu reflow di setiap frame.
+    const slotCache: { rect: DOMRect | null; at: number } = { rect: null, at: -Infinity }
+    const getSlot = () => {
+      const el = slotRef.current
+      if (!el) return null
+      const now = performance.now()
+      if (!slotCache.rect || now - slotCache.at > 250) {
+        slotCache.rect = el.getBoundingClientRect()
+        slotCache.at = now
+      }
+      return slotCache.rect
+    }
     import('./storyWorld')
       .then(({ StoryWorld }) => {
         if (disposed) return
@@ -87,7 +103,7 @@ export function StoryHome({ onNavigate, dark }: { onNavigate: (tab: DashboardTab
             lowPower,
             reducedMotion: reducedMotion(),
             dark: rootRef.current?.closest('.dark') !== null,
-            getSlot: () => slotRef.current?.getBoundingClientRect() ?? null,
+            getSlot,
             onReadout: (key, text) => {
               const el = readoutsRef.current[key].current
               if (el && el.textContent !== text) el.textContent = text
@@ -129,11 +145,34 @@ export function StoryHome({ onNavigate, dark }: { onNavigate: (tab: DashboardTab
     let raf = 0
     let smoothP = 0
     let last = 0
+    let lastDraw = 0
     let lastHero = 0
     const reduce = reducedMotion()
+    // Batasi beban GPU: 30 fps di perangkat lemah / reduced motion, dan turun
+    // otomatis ke ~30 fps bila perangkat tidak sanggup 60 fps. Berhenti
+    // menghitung/menggambar saat tab tersembunyi atau cerita sudah lewat layar.
+    const lowPower =
+      window.innerWidth < 900 ||
+      (navigator.hardwareConcurrency ?? 8) <= 4 ||
+      ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+    const minFrameFor = () => (lowPower || reduce ? 33 : 0)
+    let minFrame = minFrameFor()
+    let frameAvg = 16.7
     const tick = (time: number) => {
       raf = requestAnimationFrame(tick)
+      if (document.hidden) return
+      // Ukur ritme frame: jika perangkat tidak sanggup 60 fps, turunkan
+      // beban ke ~30 fps secara otomatis agar gulir tetap mulus.
+      const gap = lastDraw ? time - lastDraw : 16.7
+      if (gap > 0 && gap < 120) frameAvg += (gap - frameAvg) * 0.08
+      if (!minFrame && frameAvg > 26) minFrame = 33
+      if (time - lastDraw < minFrame - 1) return
       const rect = track.getBoundingClientRect()
+      if (rect.bottom <= 0) {
+        lastDraw = time
+        return
+      }
+      lastDraw = time
       const total = rect.height - window.innerHeight
       const target = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0
       const dt = last ? Math.min(0.1, (time - last) / 1000) : 0.016

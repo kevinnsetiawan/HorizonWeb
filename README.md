@@ -317,6 +317,7 @@ export default defineConfig({
 
 - **Lazy loading**: scene 3D lab (`React.lazy`), `AmbientField`, `QuizStage`, dan dunia cerita (`import('./storyWorld')`) dimuat terpisah agar halaman awal tetap ringan.
 - **Loop hemat daya** (`webglSupport.ts`): render hanya saat ada perubahan/settling, berhenti ketika kanvas di luar layar atau tab tidak aktif.
+- **Frame pacing adaptif**: beranda berhenti menggambar saat tab tersembunyi atau cerita sudah lewat layar; jika ritme frame melemah, laju turun otomatis ke ~30 fps. Refleksi air, DPR, hujan glif, dan jumlah pilar dikurangi pada perangkat lemah (`hardwareConcurrency`/`deviceMemory` rendah).
 - **Deteksi perangkat lemah**: `storyWorld` memakai mode `lowPower` bila layar < 760 px atau jumlah core ≤ 4; pixel ratio dibatasi.
 - **Fallback WebGL2**: bila tidak tersedia, beranda memakai latar CSS dan lab menampilkan diagram 2D (tombol 3D disembunyikan).
 - **Reduced motion**: animasi kamera, parallax, dan rotasi otomatis dimatikan.

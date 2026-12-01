@@ -34,7 +34,7 @@ export function SortingScene3D({ step, onReady, onUnavailable }: SortingScene3DP
     camera.position.set(2.1, 4.5, 11.6)
 
     renderer.setSize(width, height)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.4))
     renderer.shadowMap.enabled = true
     container.appendChild(renderer.domElement)
 

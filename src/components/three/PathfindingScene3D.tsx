@@ -49,7 +49,7 @@ export function PathfindingScene3D({
     camera.position.set(0, 12.5, 11.5)
 
     renderer.setSize(width, height)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.4))
     renderer.shadowMap.enabled = true
     container.appendChild(renderer.domElement)
 

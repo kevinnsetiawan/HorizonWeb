@@ -119,6 +119,17 @@ export class StoryWorld {
   private mouseSmooth = new THREE.Vector2()
   private lastTime = 0
   private clock = 0
+  // Objek yang dianimasikan tiap frame (dipakai langsung, tanpa scene.traverse).
+  private mistSprites: THREE.Sprite[] = []
+  private tmpForward = new THREE.Vector3()
+  private tmpAnchor = new THREE.Vector3()
+  private tmpOrb = new THREE.Vector3()
+  // Warna labirin hanya ditulis ulang saat jumlah sel yang diperiksa berubah.
+  private mazeDrawn = { visited: -1, path: -1 }
+  private readonly mazeBase = new THREE.Color('#e4ddd8')
+  private readonly mazeSeen = new THREE.Color('#dcbf7f')
+  private readonly mazeRoute = new THREE.Color('#c8102e')
+  private readonly mazePathSet = new Set<number>()
 
   // pembuka
   private hero = new THREE.Group()
@@ -154,8 +165,8 @@ export class StoryWorld {
   constructor(container: HTMLElement, opts: StoryWorldOptions) {
     this.container = container
     this.opts = opts
-    const renderer = new THREE.WebGLRenderer({ antialias: !opts.lowPower, powerPreference: 'high-performance' })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.lowPower ? 1.25 : 1.75))
+    const renderer = new THREE.WebGLRenderer({ antialias: !opts.lowPower, powerPreference: opts.lowPower ? 'low-power' : 'high-performance' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.lowPower ? 1.15 : 1.5))
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.domElement.className = 'story-canvas'
@@ -188,8 +199,8 @@ export class StoryWorld {
 
     // Air yang memantul + lapisan susu kabut di atasnya
     const water = new Reflector(new THREE.PlaneGeometry(500, 500), {
-      textureWidth: Math.round(window.innerWidth * (opts.lowPower ? 0.35 : 0.6)),
-      textureHeight: Math.round(window.innerHeight * (opts.lowPower ? 0.35 : 0.6)),
+      textureWidth: Math.round(window.innerWidth * (opts.lowPower ? 0.28 : 0.45)),
+      textureHeight: Math.round(window.innerHeight * (opts.lowPower ? 0.28 : 0.45)),
       color: new THREE.Color('#b8b2bb'),
       clipBias: 0.003,
     })
@@ -219,8 +230,8 @@ export class StoryWorld {
     this.buildHero()
     this.shards = this.buildShards()
     this.rain = new GlyphRain({
-      drops: opts.lowPower ? 48 : 110,
-      tail: opts.lowPower ? 8 : 11,
+      drops: opts.lowPower ? 40 : 88,
+      tail: opts.lowPower ? 7 : 10,
       area: { x: 34, y: 14, z: 18 },
       clearCenter: 4.2,
       fog: { color: THEMES.light.mist.clone(), near: 9, far: 42 },
@@ -305,6 +316,7 @@ export class StoryWorld {
       sprite.position.set((random() - 0.5) * 60, 0.9 + random() * 1.4, 10 - random() * 185)
       sprite.userData.drift = (random() - 0.5) * 0.4
       sprite.name = 'mist'
+      this.mistSprites.push(sprite)
       this.add(sprite)
     }
   }
@@ -633,15 +645,12 @@ export class StoryWorld {
     this.updateChapters(p, dt * motion)
     this.updateGem(p, dt)
 
-    this.scene.traverse((o) => {
-      if (o.name === 'mist') {
-        o.position.x += (o.userData.drift as number) * dt * motion
-        if (o.position.x > 34) o.position.x = -34
-        if (o.position.x < -34) o.position.x = 34
-      }
-    })
-    this.renderer.render(this.scene, this.camera)
-  }
+    for (const mist of this.mistSprites) {
+      mist.position.x += (mist.userData.drift as number) * dt * motion
+      if (mist.position.x > 34) mist.position.x = -34
+      if (mist.position.x < -34) mist.position.x = 34
+    }
+    this.renderer.render(this.scene, this.camera)  }
 
   dispose() {
     this.resizeObserver.disconnect()
@@ -741,11 +750,10 @@ export class StoryWorld {
   }
 
   private updateRain(dt: number) {
-    const forward = new THREE.Vector3()
-    this.camera.getWorldDirection(forward)
-    const anchor = this.camera.position.clone().addScaledVector(forward, 8)
-    anchor.y = 0
-    this.rain.update(dt, anchor, 0)
+    this.camera.getWorldDirection(this.tmpForward)
+    this.tmpAnchor.copy(this.camera.position).addScaledVector(this.tmpForward, 8)
+    this.tmpAnchor.y = 0
+    this.rain.update(dt, this.tmpAnchor, 0)
   }
 
   private updateChapters(p: number, dt: number) {
@@ -811,16 +819,23 @@ export class StoryWorld {
       const visitedCount = Math.min(mz.visited.length, Math.floor(mz.timer / 0.06))
       const pathT = mz.timer - mz.visited.length * 0.06
       const pathCount = pathT > 0 ? Math.min(mz.path.length, Math.floor(pathT / 0.12) + 1) : 0
-      const base = new THREE.Color('#e4ddd8'), seen = new THREE.Color('#dcbf7f'), route = new THREE.Color('#c8102e')
-      const pathSet = new Set(mz.path.slice(0, pathCount))
-      mz.cells.forEach((_, i) => this.mazeFloor.setColorAt(i, base))
-      mz.visited.slice(0, visitedCount).forEach((i) => this.mazeFloor.setColorAt(i, seen))
-      pathSet.forEach((i) => this.mazeFloor.setColorAt(i, route))
-      if (this.mazeFloor.instanceColor) this.mazeFloor.instanceColor.needsUpdate = true
+      // Tulis ulang warna instanced hanya ketika jumlah sel yang diperiksa berubah,
+      // bukan 169 sel setiap frame.
+      if (visitedCount !== this.mazeDrawn.visited || pathCount !== this.mazeDrawn.path) {
+        this.mazeDrawn.visited = visitedCount
+        this.mazeDrawn.path = pathCount
+        const pathSet = this.mazePathSet
+        pathSet.clear()
+        for (let i = 0; i < pathCount; i++) pathSet.add(mz.path[i])
+        mz.cells.forEach((_, i) => this.mazeFloor.setColorAt(i, this.mazeBase))
+        for (let i = 0; i < visitedCount; i++) this.mazeFloor.setColorAt(mz.visited[i], this.mazeSeen)
+        pathSet.forEach((i) => this.mazeFloor.setColorAt(i, this.mazeRoute))
+        if (this.mazeFloor.instanceColor) this.mazeFloor.instanceColor.needsUpdate = true
+      }
       const head = pathCount > 0 ? mz.path[pathCount - 1] : mz.visited[Math.max(0, visitedCount - 1)]
       const target = mz.cells[head]
       if (target) {
-        this.mazeOrb.position.lerp(new THREE.Vector3(target.x, target.y + 0.35, target.z), Math.min(1, dt * 10))
+        this.mazeOrb.position.lerp(this.tmpOrb.set(target.x, target.y + 0.35, target.z), Math.min(1, dt * 10))
       }
       this.mazeOrb.visible = true
       this.opts.onReadout('rute', pathCount > 0 ? `rute ditemukan · ${mz.path.length - 1} langkah` : `sel diperiksa · ${String(visitedCount).padStart(3, '0')}`)

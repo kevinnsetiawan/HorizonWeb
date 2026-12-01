@@ -35,7 +35,7 @@ export default function QuizStage() {
     } catch {
       return
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4))
     renderer.domElement.className = 'quiz-canvas'
     renderer.domElement.setAttribute('aria-hidden', 'true')
     mount.appendChild(renderer.domElement)

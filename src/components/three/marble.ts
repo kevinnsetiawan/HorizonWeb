@@ -92,14 +92,14 @@ export function marbleStage(scene: THREE.Scene, renderer: THREE.WebGLRenderer, {
   const map = marbleTexture(13, dark ? '#d9d3d0' : '#f4f1ef')
   map.repeat.set(3, 3)
   const floorMat = new THREE.MeshPhysicalMaterial({ color: dark ? '#3a3340' : '#f1eeec', map, roughness: 0.22, clearcoat: 0.8, clearcoatRoughness: 0.2 })
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(radius * 6, 96), floorMat)
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(radius * 6, 64), floorMat)
   floor.rotation.x = -Math.PI / 2
   floor.position.y = -0.32
   floor.receiveShadow = true
   scene.add(floor)
 
   const dais = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius * 1.05, 0.3, 120),
+    new THREE.CylinderGeometry(radius, radius * 1.05, 0.3, 96),
     new THREE.MeshPhysicalMaterial({ color: dark ? '#4a4250' : '#f6f3f1', map, roughness: 0.3, clearcoat: 0.6 }),
   )
   dais.position.y = -0.17
@@ -117,8 +117,8 @@ export function marbleStage(scene: THREE.Scene, renderer: THREE.WebGLRenderer, {
 
   const columnMat = new THREE.MeshStandardMaterial({ color: dark ? '#57505c' : '#f3f0ee', map, roughness: 0.5 })
   const random = rng(radius * 31)
-  for (let i = 0; i < 7; i++) {
-    const a = Math.PI * (1.08 + (i / 6) * 0.84)
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI * (1.08 + (i / 4) * 0.84)
     const r = radius * (2.1 + random() * 0.8)
     const col = new THREE.Mesh(columnGeometry(3.5 + random() * 4.5, 0.55, i % 2 === 1, 200 + i), columnMat)
     col.position.set(Math.cos(a) * r, -0.32, Math.sin(a) * r)
