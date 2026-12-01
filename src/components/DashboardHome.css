@@ -298,18 +298,18 @@
   }
 
   .dashboard-hero__specimen {
-    top: 8%;
-    right: -18%;
-    width: 92%;
-    height: 52%;
+    top: -3rem;
+    right: -30%;
+    width: 108%;
+    height: 26rem;
     transform: none;
-    opacity: 0.42;
+    opacity: 0.34;
   }
 
   .dashboard-hero__scene::after {
     background:
-      linear-gradient(180deg, color-mix(in srgb, var(--dash-bg) 70%, transparent) 0%, transparent 34%, var(--dash-bg) 88%),
-      linear-gradient(90deg, var(--dash-bg) 0%, transparent 55%);
+      linear-gradient(180deg, color-mix(in srgb, var(--dash-bg) 55%, transparent) 0%, transparent 30%, var(--dash-bg) 78%),
+      linear-gradient(90deg, var(--dash-bg) 0%, transparent 60%);
   }
 
   .dashboard-title {
