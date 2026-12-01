@@ -8,6 +8,8 @@ import {
   DEFAULT_GEM,
   GEM_MATERIALS,
   GEM_SHAPES,
+  GEM_TINTS,
+  normalizeGem,
   type ChapterId,
   type GemConfig,
 } from './chapters'
@@ -36,12 +38,7 @@ const SHAPE_ICONS: Record<string, string> = {
 
 function readGem(): GemConfig {
   try {
-    const raw = JSON.parse(localStorage.getItem('algovis.gem') || 'null') as Partial<GemConfig> | null
-    if (!raw) return DEFAULT_GEM
-    const shape = GEM_SHAPES.some((s) => s.id === raw.shape) ? raw.shape! : DEFAULT_GEM.shape
-    const material = GEM_MATERIALS.some((m) => m.id === raw.material) ? raw.material! : DEFAULT_GEM.material
-    const hue = typeof raw.hue === 'number' && raw.hue >= 0 && raw.hue <= 360 ? raw.hue : null
-    return { shape, material, hue }
+    return normalizeGem(JSON.parse(localStorage.getItem('algovis.gem') || 'null'))
   } catch {
     return DEFAULT_GEM
   }
@@ -313,26 +310,20 @@ export function StoryHome({ onNavigate, dark }: { onNavigate: (tab: DashboardTab
               {configTab === 'material' && (
                 <div className="swatch-grid">
                   {GEM_MATERIALS.map((m) => (
-                    <button key={m.id} type="button" className="swatch" aria-pressed={gem.material === m.id} aria-label={m.name} title={m.name} onClick={() => setGem({ ...gem, material: m.id, hue: null })}>
+                    <button key={m.id} type="button" className="swatch" aria-pressed={gem.material === m.id} aria-label={m.name} title={m.name} onClick={() => setGem({ ...gem, material: m.id })}>
                       <i style={{ background: m.swatch }} />
                     </button>
                   ))}
                 </div>
               )}
               {configTab === 'warna' && (
-                <div className="hue-panel">
-                  <input
-                    type="range"
-                    min={0}
-                    max={360}
-                    value={gem.hue ?? 340}
-                    aria-label="Rona warna permata"
-                    aria-valuetext={gem.hue === null ? 'Warna asli material' : 'Rona ' + gem.hue + ' derajat'}
-                    onChange={(e) => setGem({ ...gem, hue: Number(e.target.value) })}
-                  />
-                  <button type="button" className="story-link" disabled={gem.hue === null} onClick={() => setGem({ ...gem, hue: null })}>
-                    Warna asli
-                  </button>
+                <div className="swatch-grid tint-grid">
+                  {GEM_TINTS.map((t) => (
+                    <button key={t.id} type="button" className="swatch" aria-pressed={gem.tint === t.id} aria-label={'Warna ' + t.name} title={t.name} onClick={() => setGem({ ...gem, tint: t.id })}>
+                      <i className={'tint-' + t.id} />
+                      <span>{t.name}</span>
+                    </button>
+                  ))}
                 </div>
               )}
               {configTab === 'lab' && (

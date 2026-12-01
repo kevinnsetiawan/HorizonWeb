@@ -67,7 +67,7 @@ export function PathfindingScene3D({
     keyLight.castShadow = true
     scene.add(keyLight)
 
-    const accentLight = new THREE.DirectionalLight(0xf3c5d6, 0.6)
+    const accentLight = new THREE.DirectionalLight(0xfff1e0, 0.5)
     accentLight.position.set(-10, 6, -8)
     scene.add(accentLight)
 
@@ -152,23 +152,23 @@ export function PathfindingScene3D({
           mat.emissiveIntensity = 0.2
           targetH = 0.95
         } else if (key === startKey) {
-          targetColor.setHex(0x3fa585)
-          mat.emissive.setHex(0x1f5c49)
+          targetColor.setHex(0xc9a058)
+          mat.emissive.setHex(0x5a4214)
           mat.emissiveIntensity = 0.75
           targetH = 0.72
         } else if (key === endKey) {
-          targetColor.setHex(0x8a1430)
-          mat.emissive.setHex(0x4a0a1a)
+          targetColor.setHex(0x2a2033)
+          mat.emissive.setHex(0x000000)
           mat.emissiveIntensity = 0.75
           targetH = 0.72
         } else if (pathSet.has(key)) {
-          targetColor.setHex(0xe3163c)
-          mat.emissive.setHex(0x8a0b24)
+          targetColor.setHex(0xc8102e)
+          mat.emissive.setHex(0x6a0818)
           mat.emissiveIntensity = 0.8
           targetH = 0.56
         } else if (cur.current === key) {
-          targetColor.setHex(0x7a5cc7)
-          mat.emissive.setHex(0x3d2a73)
+          targetColor.setHex(0xe0627a)
+          mat.emissive.setHex(0x6a0818)
           mat.emissiveIntensity = 0.7
           targetH = 0.48
         } else if (frontierSet.has(key)) {
@@ -177,8 +177,8 @@ export function PathfindingScene3D({
           mat.emissiveIntensity = 0.45
           targetH = 0.34
         } else if (visitedSet.has(key)) {
-          targetColor.setHex(0xb6a6ee)
-          mat.emissive.setHex(0x4a3a8c)
+          targetColor.setHex(0xeedfbf)
+          mat.emissive.setHex(0x000000)
           mat.emissiveIntensity = 0.28
           targetH = 0.24
         } else {
@@ -204,7 +204,7 @@ export function PathfindingScene3D({
       camera.aspect = w / h
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI * 42 / 360) * Math.max(1, 1.65 / camera.aspect)))
       // Layar penuh (desktop): kamera menjauh agar objek muat di ruang antara panel kaca.
-      camera.zoom = h > 560 ? (w / h > 1.35 ? 0.5 : 0.7) : 1
+      camera.zoom = h > 560 ? (w / h > 1.35 ? 0.42 : 0.62) : 1
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
     }

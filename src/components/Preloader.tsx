@@ -106,9 +106,9 @@ export function Preloader({ onDone }: { onDone: () => void }) {
               <stop offset="1" stopColor="#8f6a28" />
             </linearGradient>
             <radialGradient id="pre-sky" cx="0.5" cy="0.45" r="0.6">
-              <stop offset="0" stopColor="#f6dbe7" />
-              <stop offset="0.7" stopColor="#d6dcf6" />
-              <stop offset="1" stopColor="#eee8f8" />
+              <stop offset="0" stopColor="#f6efe6" />
+              <stop offset="0.7" stopColor="#efd6d9" />
+              <stop offset="1" stopColor="#efe6d6" />
             </radialGradient>
           </defs>
           <ellipse cx="60" cy="75" rx="44" ry="56" fill="url(#pre-sky)" opacity={0.25 + progress * 0.75} />

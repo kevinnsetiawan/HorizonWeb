@@ -38,6 +38,7 @@ export default function AmbientField() {
       dark: isDarkTheme(),
       opacity: 0.55,
       scale: 0.9,
+      clearCenter: 6,
     })
     scene.add(rain.mesh)
 

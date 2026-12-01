@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { DEFAULT_GEM, type GemConfig } from '../story/chapters'
+import { DEFAULT_GEM, normalizeGem, type GemConfig } from '../story/chapters'
 import { gemGeometry, gemMaterial } from '../story/storyWorld'
 import { marbleStage, marbleTexture } from './marble'
 
@@ -13,7 +13,7 @@ export interface QuizEventDetail {
 
 function readGem(): GemConfig {
   try {
-    return { ...DEFAULT_GEM, ...(JSON.parse(localStorage.getItem('algovis.gem') || 'null') ?? {}) }
+    return normalizeGem(JSON.parse(localStorage.getItem('algovis.gem') || 'null'))
   } catch {
     return DEFAULT_GEM
   }
@@ -51,7 +51,7 @@ export default function QuizStage() {
     const map = marbleTexture(5)
     const pivot = new THREE.Group()
     pivot.position.set(0, 2.1, 0)
-    const gem = new THREE.Mesh(gemGeometry(config.shape), gemMaterial(config.material, config.hue, config.shape, map))
+    const gem = new THREE.Mesh(gemGeometry(config.shape), gemMaterial(config.material, config.tint, config.shape, map))
     gem.scale.setScalar(0.95)
     pivot.add(gem)
     scene.add(pivot)

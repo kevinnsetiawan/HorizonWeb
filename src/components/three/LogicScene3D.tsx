@@ -98,7 +98,7 @@ export function LogicScene3D({
 
     // Central IC Chip Package
     const chipGeo = new THREE.BoxGeometry(1.7, 0.45, 1.7)
-    const chipMat = new THREE.MeshPhysicalMaterial({ color: 0xf0cdd8, roughness: 0.14, metalness: 0.05, clearcoat: 1, iridescence: 0.5, iridescenceIOR: 1.4 })
+    const chipMat = new THREE.MeshPhysicalMaterial({ color: 0xf3ede4, roughness: 0.14, metalness: 0.05, clearcoat: 1 })
     const chip = new THREE.Mesh(chipGeo, chipMat)
     chip.position.set(0, 0.22, 0)
     chip.castShadow = true
@@ -219,8 +219,8 @@ export function LogicScene3D({
       setSignalStyle(wireBMat, s.inputB)
       setSignalStyle(wireOutMat, s.output)
       setSignalStyle(ledOutMat, s.output)
-      setSignalStyle(wireCarryMat, s.carry, 0xd81f3f)
-      setSignalStyle(ledCarryMat, s.carry, 0xd81f3f)
+      setSignalStyle(wireCarryMat, s.carry, 0xc8102e)
+      setSignalStyle(ledCarryMat, s.carry, 0xc8102e)
 
       switchA.position.y = s.inputA ? 0.24 : 0.14
       switchB.position.y = s.inputB ? 0.24 : 0.14

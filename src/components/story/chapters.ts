@@ -91,22 +91,38 @@ export const GEM_SHAPES = [
 export type GemShape = (typeof GEM_SHAPES)[number]['id']
 
 export const GEM_MATERIALS = [
-  { id: 'kuarsa', name: 'Kuarsa mawar', swatch: 'radial-gradient(circle at 35% 30%, #fff 0 8%, #f6c9d8 30%, #d98aa6 75%, #b86a8a)' },
-  { id: 'mutiara', name: 'Mutiara', swatch: 'radial-gradient(circle at 35% 30%, #fff 0 12%, #f3ecf2 35%, #d9d4ec 70%, #c4c9e6)' },
+  { id: 'kuarsa', name: 'Kuarsa merah', swatch: 'radial-gradient(circle at 35% 30%, #fff 0 8%, #f2c3cb 30%, #d9737f 75%, #b3404f)' },
+  { id: 'mutiara', name: 'Mutiara', swatch: 'radial-gradient(circle at 35% 30%, #fff 0 12%, #f5f1ec 35%, #e4dccf 70%, #d3c7b4)' },
   { id: 'marmer', name: 'Marmer', swatch: 'linear-gradient(135deg, #f7f5f3 0 40%, #cfc7c9 41% 43%, #f2efed 44% 70%, #d8d1d3 71% 72%, #f5f2f0 73%)' },
   { id: 'emas', name: 'Emas', swatch: 'radial-gradient(circle at 35% 30%, #fff3cf 0 10%, #e3c27e 35%, #b68b3f 75%, #7d5a20)' },
-  { id: 'kaca', name: 'Kaca', swatch: 'radial-gradient(circle at 35% 30%, #fff 0 15%, #e3f1f7 40%, #b7d3e3 80%, #9ec2d6)' },
+  { id: 'kaca', name: 'Kaca', swatch: 'radial-gradient(circle at 35% 30%, #fff 0 15%, #f4f2f0 40%, #d9d4d0 80%, #c4bdb8)' },
   { id: 'rubi', name: 'Rubi', swatch: 'radial-gradient(circle at 35% 30%, #ffd1da 0 8%, #e0304f 35%, #9e0b26 75%, #5e0414)' },
-  { id: 'lapis', name: 'Lapis', swatch: 'radial-gradient(circle at 35% 30%, #c9d4ff 0 8%, #3550b0 40%, #1d2c75 80%, #121b4d)' },
   { id: 'obsidian', name: 'Obsidian', swatch: 'radial-gradient(circle at 35% 30%, #8d8698 0 6%, #2a2430 35%, #141018 75%, #08060a)' },
 ] as const
 export type GemMaterial = (typeof GEM_MATERIALS)[number]['id']
 
+/** Tiga warna situs (plus warna asli material). */
+export const GEM_TINTS = [
+  { id: 'asli', name: 'Asli', color: null },
+  { id: 'tinta', name: 'Tinta', color: '#2a2033' },
+  { id: 'merah', name: 'Merah', color: '#c8102e' },
+  { id: 'emas', name: 'Emas', color: '#c9a058' },
+] as const
+export type GemTint = (typeof GEM_TINTS)[number]['id']
+
 export interface GemConfig {
   shape: GemShape
   material: GemMaterial
-  /** null = warna asli material, selain itu hue 0–360. */
-  hue: number | null
+  tint: GemTint
 }
 
-export const DEFAULT_GEM: GemConfig = { shape: 'kristal', material: 'kuarsa', hue: null }
+export const DEFAULT_GEM: GemConfig = { shape: 'kristal', material: 'kuarsa', tint: 'asli' }
+
+export function normalizeGem(raw: unknown): GemConfig {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<GemConfig>
+  return {
+    shape: GEM_SHAPES.some((s) => s.id === r.shape) ? r.shape! : DEFAULT_GEM.shape,
+    material: GEM_MATERIALS.some((m) => m.id === r.material) ? r.material! : DEFAULT_GEM.material,
+    tint: GEM_TINTS.some((t) => t.id === r.tint) ? r.tint! : 'asli',
+  }
+}

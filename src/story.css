@@ -187,7 +187,7 @@ body:has(.studio.dark) {
   z-index: 0;
   background:
     radial-gradient(ellipse 80% 40% at 50% 100%, #ffffffaa, transparent 70%),
-    radial-gradient(ellipse 60% 50% at 50% 35%, #f6e7ee, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 50% 35%, #f4ece6, transparent 70%),
     linear-gradient(#eceaee, #e6e3e8 60%, #dcd8de);
   transition: opacity 1.2s ease;
 }
@@ -260,7 +260,7 @@ body:has(.studio.dark) {
   inset: 0 0.04em;
   border: 0.03em solid #c9a058;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, #f6dbe7, #cdd8f7 70%, #eee8f8);
+  background: radial-gradient(circle at 50% 45%, #f6efe6, #efd6d9 70%, #efe6d6);
   box-shadow:
     inset 0 0 0 0.012em #f6e2b8,
     0 0.02em 0.06em #a8803a55;

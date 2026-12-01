@@ -52,7 +52,7 @@ export function SortingScene3D({ step, onReady, onUnavailable }: SortingScene3DP
     dirLight.castShadow = true
     scene.add(dirLight)
 
-    const rimLight = new THREE.DirectionalLight(0xf3c5d6, 0.9)
+    const rimLight = new THREE.DirectionalLight(0xfff1e0, 0.7)
     rimLight.position.set(-8, 5, -6)
     scene.add(rimLight)
 
@@ -107,7 +107,7 @@ export function SortingScene3D({ step, onReady, onUnavailable }: SortingScene3DP
 
         let liftY = 0
         if (isSwapping) {
-          targetColor.setHex(0xd81f3f) // Merah tua
+          targetColor.setHex(0xc8102e) // Merah
           mat.emissive.setHex(0x7a0a1f)
           mat.emissiveIntensity = 0.55
           liftY = 0.38
@@ -117,8 +117,8 @@ export function SortingScene3D({ step, onReady, onUnavailable }: SortingScene3DP
           mat.emissiveIntensity = 0.45
           liftY = 0.2
         } else if (isSorted) {
-          targetColor.setHex(0x8fb9a8) // Giok
-          mat.emissive.setHex(0x24483b)
+          targetColor.setHex(0xe6cf9c) // Emas muda
+          mat.emissive.setHex(0x5a4214)
           mat.emissiveIntensity = 0.2
         } else {
           targetColor.setHex(0xeee6df) // Marmer gading

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import type { GemConfig, GemMaterial, GemShape } from './chapters'
+import { GEM_TINTS, type GemConfig, type GemMaterial, type GemShape, type GemTint } from './chapters'
 import { canvasTexture, columnGeometry, marbleTexture, rng } from '../three/marble'
 import { GlyphRain } from '../three/glyphRain'
 
@@ -30,9 +30,9 @@ function glowTexture(inner: string, outer: string) {
 function skyMirrorTexture() {
   return canvasTexture(256, (ctx, s) => {
     const g = ctx.createLinearGradient(0, 0, 0, s)
-    g.addColorStop(0, '#c6d4f7')
-    g.addColorStop(0.5, '#f3c5da')
-    g.addColorStop(1, '#ebe3f7')
+    g.addColorStop(0, '#f6f1e8')
+    g.addColorStop(0.5, '#f1d7da')
+    g.addColorStop(1, '#efe6d6')
     ctx.fillStyle = g
     ctx.fillRect(0, 0, s, s)
     const random = rng(3)
@@ -109,6 +109,7 @@ export class StoryWorld {
   private disposables: { dispose: () => void }[] = []
   private resizeObserver: ResizeObserver
   private milk: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  private grid: THREE.GridHelper
   private hemi: THREE.HemisphereLight
   private sun: THREE.DirectionalLight
   private fog: THREE.FogExp2
@@ -203,6 +204,15 @@ export class StoryWorld {
     this.milk.position.y = 0.012
     this.scene.add(this.milk)
     this.disposables.push(this.milk.geometry, this.milk.material)
+    // grid tipis di permukaan, memudar ke dalam kabut
+    this.grid = new THREE.GridHelper(480, 240, '#2a2033', '#2a2033')
+    const gridMat = this.grid.material as THREE.LineBasicMaterial
+    gridMat.transparent = true
+    gridMat.opacity = 0.09
+    gridMat.depthWrite = false
+    this.grid.position.y = 0.02
+    this.scene.add(this.grid)
+    this.disposables.push(this.grid.geometry, gridMat)
 
     this.buildColumns()
     this.buildMist()
@@ -211,7 +221,8 @@ export class StoryWorld {
     this.rain = new GlyphRain({
       drops: opts.lowPower ? 48 : 110,
       tail: opts.lowPower ? 8 : 11,
-      area: { x: 30, y: 14, z: 20 },
+      area: { x: 34, y: 14, z: 18 },
+      clearCenter: 4.2,
       fog: { color: THEMES.light.mist.clone(), near: 9, far: 42 },
       seed: 99,
     })
@@ -328,7 +339,7 @@ export class StoryWorld {
     this.hero.add(crest, crestTop, foot)
     this.heroGem = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.56, 0),
-      new THREE.MeshPhysicalMaterial({ color: '#f3c4d6', roughness: 0.12, metalness: 0.1, iridescence: 1, iridescenceIOR: 1.4, clearcoat: 1, flatShading: true, emissive: '#3a1020', emissiveIntensity: 0.15 }),
+      new THREE.MeshPhysicalMaterial({ color: '#efc2c9', roughness: 0.12, metalness: 0.1, clearcoat: 1, flatShading: true, emissive: '#3a1020', emissiveIntensity: 0.12 }),
     )
     this.heroGem.scale.y = 1.25
     this.heroGem.position.z = 0.32
@@ -344,7 +355,7 @@ export class StoryWorld {
     const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.15, metalness: 0.25, transparent: true, opacity: 0.92 })
     const count = this.opts.lowPower ? 70 : 130
     const mesh = new THREE.InstancedMesh(geo, mat, count)
-    const palette = ['#cbbcf2', '#f4bad0', '#ffffff', '#b8c7f3', '#9a88dc', '#f7d9e5'].map((c) => new THREE.Color(c))
+    const palette = ['#ffffff', '#f2d3d7', '#e9d6ad', '#ffffff', '#d9a0a8', '#f5ecdc'].map((c) => new THREE.Color(c))
     const random = rng(42)
     for (let i = 0; i < count; i++) {
       const dir = new THREE.Vector3((random() - 0.5) * 2, (random() - 0.5) * 1.6, 0.4 + random() * 1.4).normalize()
@@ -477,7 +488,7 @@ export class StoryWorld {
     this.maze.cells.forEach((p, i) => {
       m.makeTranslation(p.x, p.y, p.z)
       this.mazeFloor.setMatrixAt(i, m)
-      this.mazeFloor.setColorAt(i, new THREE.Color('#d9d2d6'))
+      this.mazeFloor.setColorAt(i, new THREE.Color('#e4ddd8'))
     })
     this.disposables.push(floorMat, this.mazeFloor)
     this.add(this.mazeFloor)
@@ -578,6 +589,11 @@ export class StoryWorld {
     this.sun.intensity = t.sun
     this.renderer.toneMappingExposure = t.exposure
     this.rain?.setDark(dark)
+    if (this.grid) {
+      const gm = this.grid.material as THREE.LineBasicMaterial
+      gm.color.set(dark ? '#f3eef0' : '#2a2033')
+      gm.opacity = dark ? 0.07 : 0.09
+    }
     this.rain?.setFogColor(t.mist)
     this.scene.traverse((o) => {
       if (o.name === 'mist') ((o as THREE.Sprite).material as THREE.SpriteMaterial).color.set(dark ? '#3a3342' : '#ffffff')
@@ -592,7 +608,7 @@ export class StoryWorld {
       this.gem.geometry = gemGeometry(config.shape)
     }
     const old = this.gem.material as THREE.Material
-    this.gem.material = gemMaterial(config.material, config.hue, config.shape, this.marbleMat.map)
+    this.gem.material = gemMaterial(config.material, config.tint, config.shape, this.marbleMat.map)
     old.dispose()
     this.gemPivot.scale.setScalar(0.82)
   }
@@ -727,7 +743,7 @@ export class StoryWorld {
   private updateRain(dt: number) {
     const forward = new THREE.Vector3()
     this.camera.getWorldDirection(forward)
-    const anchor = this.camera.position.clone().addScaledVector(forward, 4)
+    const anchor = this.camera.position.clone().addScaledVector(forward, 8)
     anchor.y = 0
     this.rain.update(dt, anchor, 0)
   }
@@ -795,7 +811,7 @@ export class StoryWorld {
       const visitedCount = Math.min(mz.visited.length, Math.floor(mz.timer / 0.06))
       const pathT = mz.timer - mz.visited.length * 0.06
       const pathCount = pathT > 0 ? Math.min(mz.path.length, Math.floor(pathT / 0.12) + 1) : 0
-      const base = new THREE.Color('#d9d2d6'), seen = new THREE.Color('#9f8ce6'), route = new THREE.Color('#e3163c')
+      const base = new THREE.Color('#e4ddd8'), seen = new THREE.Color('#dcbf7f'), route = new THREE.Color('#c8102e')
       const pathSet = new Set(mz.path.slice(0, pathCount))
       mz.cells.forEach((_, i) => this.mazeFloor.setColorAt(i, base))
       mz.visited.slice(0, visitedCount).forEach((i) => this.mazeFloor.setColorAt(i, seen))
@@ -915,26 +931,25 @@ export function gemGeometry(shape: GemShape): THREE.BufferGeometry {
   }
 }
 
-export function gemMaterial(kind: GemMaterial, hue: number | null, shape: GemShape, marbleMap: THREE.Texture | null): THREE.Material {
+export function gemMaterial(kind: GemMaterial, tintId: GemTint, shape: GemShape, marbleMap: THREE.Texture | null): THREE.Material {
   const faceted = shape !== 'kubus' && shape !== 'simpul'
-  const tint = hue === null ? null : new THREE.Color().setHSL(hue / 360, 0.62, 0.56)
+  const hex = GEM_TINTS.find((t) => t.id === tintId)?.color ?? null
+  const tint = hex ? new THREE.Color(hex) : null
   const base = { flatShading: faceted }
   switch (kind) {
     case 'emas':
-      return new THREE.MeshStandardMaterial({ ...base, color: tint ? tint.clone().lerp(new THREE.Color('#d8b06a'), 0.4) : '#d8b06a', metalness: 1, roughness: 0.2 })
+      return new THREE.MeshStandardMaterial({ ...base, color: tint ? tint.clone().lerp(new THREE.Color('#d8b06a'), 0.35) : '#d8b06a', metalness: 1, roughness: 0.2 })
     case 'marmer':
       return new THREE.MeshStandardMaterial({ ...base, color: tint ?? '#f7f4f2', map: marbleMap, roughness: 0.32 })
     case 'mutiara':
-      return new THREE.MeshPhysicalMaterial({ ...base, color: tint ?? '#f5eef2', roughness: 0.22, iridescence: 1, iridescenceIOR: 1.7, sheen: 1, sheenColor: new THREE.Color('#f7c6dc'), clearcoat: 1 })
+      return new THREE.MeshPhysicalMaterial({ ...base, color: tint ?? '#f5f1ec', roughness: 0.22, sheen: 1, sheenColor: new THREE.Color('#f3e3c4'), clearcoat: 1 })
     case 'kaca':
-      return new THREE.MeshPhysicalMaterial({ ...base, color: tint ?? '#e9f4fa', roughness: 0.02, transmission: 1, thickness: 1.4, ior: 1.5, clearcoat: 1 })
+      return new THREE.MeshPhysicalMaterial({ ...base, color: tint ?? '#f4f2f0', roughness: 0.02, transmission: 1, thickness: 1.4, ior: 1.5, clearcoat: 1 })
     case 'rubi':
       return new THREE.MeshPhysicalMaterial({ ...base, color: tint ?? '#c8102e', roughness: 0.05, transmission: 0.55, thickness: 1.6, ior: 1.76, clearcoat: 1 })
-    case 'lapis':
-      return new THREE.MeshStandardMaterial({ ...base, color: tint ?? '#2a43a0', roughness: 0.3, metalness: 0.15 })
     case 'obsidian':
-      return new THREE.MeshPhysicalMaterial({ ...base, color: tint ? tint.clone().multiplyScalar(0.25) : '#141018', roughness: 0.06, metalness: 0.35, clearcoat: 1 })
+      return new THREE.MeshPhysicalMaterial({ ...base, color: tint ? tint.clone().multiplyScalar(0.35) : '#2a2033', roughness: 0.06, metalness: 0.35, clearcoat: 1 })
     default:
-      return new THREE.MeshPhysicalMaterial({ ...base, color: tint ?? '#f3bfd2', roughness: 0.12, transmission: 0.3, thickness: 1.2, iridescence: 0.6, iridescenceIOR: 1.4, clearcoat: 1 })
+      return new THREE.MeshPhysicalMaterial({ ...base, color: tint ?? '#efc2c9', roughness: 0.12, transmission: 0.3, thickness: 1.2, clearcoat: 1 })
   }
 }

@@ -1,0 +1,373 @@
+/* ==================================================================
+   Penyelesaian: palet TIGA warna (tinta, merah, emas) di atas putih,
+   narasi di samping, dan semua tombol & kartu berupa kaca.
+   ================================================================== */
+
+/* ---------- 1. Tiga warna ---------- */
+.studio {
+  --ink: #1d1626;
+  --crimson: #c8102e;
+  --gold: #b8862e;
+  --orange: var(--crimson);
+  --focus: var(--crimson);
+  /* aksen lama dipetakan ke tiga warna */
+  --iris: var(--ink);
+  --lagoon: var(--gold);
+  --rose: var(--crimson);
+  --amber: var(--gold);
+  --holo: linear-gradient(90deg, var(--crimson), var(--gold));
+  --glass: color-mix(in oklab, #ffffff 46%, transparent);
+  --glass-strong: color-mix(in oklab, #ffffff 64%, transparent);
+  --glass-line: color-mix(in oklab, #ffffff 70%, var(--line));
+}
+.studio.dark {
+  --ink: #f3eef0;
+  --crimson: #ff4d6d;
+  --gold: #d8b06a;
+  --glass: color-mix(in oklab, #ffffff 7%, transparent);
+  --glass-strong: color-mix(in oklab, #ffffff 11%, transparent);
+  --glass-line: color-mix(in oklab, #ffffff 16%, transparent);
+}
+.lab-sorting,
+.lab-pathfinding,
+.lab-logic,
+.lab-quiz {
+  --lab-accent: #c9a058;
+  --lab-deep: #1d1626;
+}
+.dark :is(.lab-sorting, .lab-pathfinding, .lab-logic, .lab-quiz) {
+  --lab-deep: #f3eef0;
+}
+.story[data-chapter='urut'],
+.story[data-chapter='logika'],
+.story[data-chapter='kumpul'],
+.story[data-chapter='rancang'] {
+  --chapter: var(--crimson);
+}
+.story[data-chapter='asal'],
+.story[data-chapter='rute'] {
+  --chapter: var(--gold);
+}
+.story-index li:nth-child(n) .index-num {
+  color: var(--gold);
+}
+.story-index li:nth-child(n) button:hover .index-name {
+  color: var(--crimson);
+}
+.story-index h2 em {
+  background: none;
+  color: var(--crimson);
+}
+.heading-measure strong,
+.dark .heading-measure strong {
+  color: var(--crimson);
+}
+
+/* Legenda & diagram 2D: palet tiga warna */
+.lab-legend .mark-compare,
+.sort-column.compare,
+.value-strip .compare,
+.grid-diagram .cell-antrean,
+.lab-legend .mark-start,
+.grid-diagram .cell-awal {
+  background: #c9a058;
+}
+.lab-legend .mark-swap,
+.sort-column.swap,
+.value-strip .swap,
+.lab-legend .mark-path,
+.grid-diagram .cell-rute {
+  background: #c8102e;
+}
+.lab-legend .mark-sorted,
+.sort-column.sorted,
+.value-strip .sorted,
+.lab-legend .mark-visited,
+.grid-diagram .cell-diperiksa {
+  background: #e6cf9c;
+}
+.lab-legend .mark-end,
+.grid-diagram .cell-target {
+  background: #2a2033;
+}
+.grid-diagram .cell-aktif {
+  background: #e0627a;
+}
+.terminals .on {
+  background: #f3e6c8;
+  border-color: #c9a058;
+  color: #5a4214;
+}
+.signal-input[aria-pressed='true'],
+.signal-output[data-on='true'] {
+  border-color: #c9a058;
+}
+.signal-input[aria-pressed='true'] .toggle-bit {
+  background: #c9a05833;
+  border-color: #c9a058;
+}
+.signal-input[aria-pressed='true'] .toggle-bit i {
+  background: #c9a058;
+}
+.signal-output[data-on='true'] {
+  background: #c9a0581f;
+}
+.answer[data-state='correct'] {
+  border-color: #c9a058;
+  background: #c9a05824;
+}
+.answer[data-state='correct'] .answer-letter {
+  background: #c9a058;
+  color: #2a1c05;
+}
+.answer[data-state='correct'] svg,
+.question-map button:has(.lucide-check) {
+  color: #a87e36;
+}
+.answer[data-state='wrong'] {
+  border-color: #c8102e;
+  background: #c8102e14;
+}
+.answer[data-state='wrong'] .answer-letter {
+  background: #c8102e;
+  color: #fff;
+}
+.answer[data-state='wrong'] svg,
+.question-map button:has(.lucide-x) {
+  color: #c8102e;
+}
+
+/* ---------- 2. Semua tombol & kartu: kaca ---------- */
+.story-button,
+.run-button,
+.primary-action,
+.home-quiz button,
+.quiet-button,
+.square,
+.story-lablink,
+.story-sound,
+.answer,
+.preset,
+.question-map button,
+.config-menu button,
+.lab-choices button,
+.swatch,
+.signal-input,
+.signal-output,
+.scene-tools button,
+.data-entry input,
+.story-index li button,
+.home-quiz {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+  border: 1px solid var(--glass-line);
+  box-shadow:
+    0 14px 30px -22px #1d16264d,
+    inset 0 1px 0 #ffffffb3;
+  color: var(--ink);
+}
+.dark :is(.story-button, .run-button, .primary-action, .quiet-button, .square, .story-lablink, .story-sound, .answer, .preset, .question-map button, .config-menu button, .lab-choices button, .swatch, .signal-input, .signal-output, .scene-tools button, .data-entry input, .story-index li button) {
+  box-shadow:
+    0 14px 30px -22px #000c,
+    inset 0 1px 0 #ffffff1f;
+}
+/* tombol utama: kaca dengan tepi & teks merah, menyala saat disorot */
+.story-button,
+.run-button,
+.primary-action,
+.home-quiz button {
+  background: var(--glass-strong);
+  border-color: color-mix(in oklab, var(--crimson) 45%, var(--glass-line));
+  color: var(--crimson);
+  font-weight: 600;
+}
+.story-button::before {
+  display: none;
+}
+.story-button:hover,
+.run-button:hover:not(:disabled),
+.primary-action:hover,
+.home-quiz button:hover {
+  background: color-mix(in oklab, var(--crimson) 14%, var(--glass-strong));
+  border-color: var(--crimson);
+  color: var(--crimson);
+  box-shadow:
+    0 18px 36px -20px color-mix(in oklab, var(--crimson) 55%, transparent),
+    inset 0 1px 0 #ffffffb3;
+}
+.quiet-button:hover:not(:disabled),
+.square:hover:not(:disabled),
+.answer:hover:not(:disabled),
+.preset:hover,
+.question-map button:hover,
+.config-menu button:hover,
+.lab-choices button:hover,
+.swatch:hover,
+.signal-input:hover {
+  background: var(--glass-strong);
+  border-color: color-mix(in oklab, var(--gold) 70%, var(--glass-line));
+}
+/* keadaan terpilih: tepi emas, latar emas tipis */
+.choices button[aria-pressed='true'],
+.config-menu button[aria-selected='true'],
+.dark .config-menu button[aria-selected='true'],
+.lab-choices button[aria-pressed='true'],
+.swatch[aria-pressed='true'],
+.question-map button[aria-current] {
+  background: color-mix(in oklab, var(--gold) 18%, var(--glass-strong));
+  border-color: var(--gold);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--gold) 60%, transparent),
+    inset 0 1px 0 #ffffffb3;
+}
+.studio.dark .choices button[aria-pressed='true'] {
+  color: var(--ink);
+}
+.choices button {
+  border-radius: 6px;
+}
+.story-sound,
+.story-lablink {
+  padding: 8px 14px;
+  border-radius: 30px;
+}
+.story-lablink {
+  background-image: none;
+  margin-top: 14px;
+}
+.story-sound[aria-pressed='true'] {
+  color: var(--crimson);
+  border-color: color-mix(in oklab, var(--crimson) 45%, var(--glass-line));
+}
+.story-index li button {
+  border-radius: 6px;
+  padding-inline: clamp(14px, 2vw, 28px);
+  margin-bottom: 10px;
+}
+.story-index ol {
+  border-top: 0;
+}
+
+/* Pilihan warna permata (3 warna + asli) */
+.tint-grid .swatch {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+}
+.tint-grid .swatch span {
+  font-family: var(--label);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.5rem;
+  color: var(--muted);
+}
+.tint-grid .swatch i {
+  width: 26px;
+  height: 26px;
+}
+.tint-asli {
+  background: conic-gradient(from 210deg, #f5f1ec, #e9d6ad, #f2c3cb, #f5f1ec);
+}
+.tint-tinta {
+  background: radial-gradient(circle at 35% 30%, #6a5a78, #2a2033 60%, #120d17);
+}
+.tint-merah {
+  background: radial-gradient(circle at 35% 30%, #ff8095, #c8102e 60%, #6e0617);
+}
+.tint-emas {
+  background: radial-gradient(circle at 35% 30%, #fff1c9, #c9a058 60%, #7d5a20);
+}
+
+/* ---------- 3. Narasi cerita di samping (tidak menutupi objek) ---------- */
+.story-caption {
+  top: 50%;
+  left: clamp(18px, 4vw, 64px);
+  width: min(360px, 30vw);
+  text-align: left;
+  padding: 22px 24px 20px;
+  border-radius: 8px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(16px) saturate(1.25);
+  border: 1px solid var(--glass-line);
+  box-shadow:
+    0 30px 60px -40px #1d16265e,
+    inset 0 1px 0 #ffffffb3;
+  transform: translate(-16px, -50%);
+}
+.story-caption[data-active='true'] {
+  transform: translate(0, -50%);
+}
+.story-caption::before {
+  display: none;
+}
+.story-caption .story-tick,
+.config-head .story-tick {
+  width: 34px;
+  height: 2px;
+  margin: 0 0 14px;
+}
+.story-caption-text {
+  font-size: clamp(0.74rem, 0.95vw, 0.86rem);
+  text-wrap: pretty;
+  padding-bottom: 16px;
+  background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat;
+}
+.story-readout {
+  margin-top: 14px;
+}
+/* angka romawi pindah ke kanan bawah, menjauh dari narasi */
+.story-mark {
+  left: auto;
+  right: clamp(60px, 7vw, 110px);
+  text-align: right;
+}
+.story-mark > div {
+  left: auto;
+  right: 0;
+}
+.story-sound {
+  right: auto;
+  left: clamp(18px, 4vw, 64px);
+}
+/* konfigurator: judul di atas menu kiri */
+.config-head {
+  left: clamp(16px, 4.5vw, 70px);
+  transform: none;
+  width: min(300px, 30vw);
+  text-align: left;
+  top: calc(50% - 190px);
+}
+.config-head h2 {
+  background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 760px) {
+  .story-caption {
+    top: 74px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    padding: 16px 18px 14px;
+    transform: translateY(-10px);
+  }
+  .story-caption[data-active='true'] {
+    transform: none;
+  }
+  .story-mark {
+    right: 44px;
+  }
+  .story-sound {
+    left: 12px;
+  }
+  .config-head {
+    top: 74px;
+    left: 12px;
+    width: auto;
+    right: 12px;
+  }
+}

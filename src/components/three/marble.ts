@@ -106,6 +106,15 @@ export function marbleStage(scene: THREE.Scene, renderer: THREE.WebGLRenderer, {
   dais.receiveShadow = true
   scene.add(dais)
 
+  // grid tipis di lantai
+  const grid = new THREE.GridHelper(radius * 10, Math.round(radius * 10), dark ? '#f3eef0' : '#2a2033', dark ? '#f3eef0' : '#2a2033')
+  const gridMat = grid.material as THREE.LineBasicMaterial
+  gridMat.transparent = true
+  gridMat.opacity = dark ? 0.08 : 0.1
+  gridMat.depthWrite = false
+  grid.position.y = -0.315
+  scene.add(grid)
+
   const columnMat = new THREE.MeshStandardMaterial({ color: dark ? '#57505c' : '#f3f0ee', map, roughness: 0.5 })
   const random = rng(radius * 31)
   for (let i = 0; i < 7; i++) {

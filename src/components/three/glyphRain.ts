@@ -3,8 +3,8 @@ import { rng } from './marble'
 
 /**
  * Hujan karakter terenkripsi: setiap "tetes" adalah untaian glif yang jatuh.
- * Kepala untaian terus mengacak (seperti sedang didekripsi), ekornya berisi
- * glif lama yang memudar, dan sebuah garis cahaya tipis membuntuti di belakang.
+ * Kepala untaian terus mengacak (seperti sedang didekripsi) dan ekornya berisi
+ * glif lama yang memudar.
  * Semua digambar dalam satu draw call (instancing + atlas glif).
  */
 
@@ -12,12 +12,11 @@ const GLYPHS = '0123456789ABCDEF∑λπ∂∫√∞≠≈⊕∧∨¬→↔∀∃
 const COLS = 8 // atlas 8×8 = 64 sel; sel terakhir dipakai untuk garis cahaya
 const STREAK = COLS * COLS - 1
 
+/** Palet tiga warna situs: tinta, merah, emas. */
 export const ACCENTS = {
+  ink: '#2a2033',
   crimson: '#c8102e',
   gold: '#b8862e',
-  iris: '#6b5cf0',
-  lagoon: '#0f9fb3',
-  rose: '#e0457f',
 }
 
 function glyphAtlas() {
@@ -39,15 +38,6 @@ function glyphAtlas() {
     ctx.font = `600 ${cell * 0.6}px ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace`
     ctx.fillText(ch, x, y + cell * 0.02)
   }
-  // sel garis cahaya (ekor): gradasi vertikal lembut
-  ctx.shadowBlur = 0
-  const sx = (STREAK % COLS) * cell, sy = Math.floor(STREAK / COLS) * cell
-  const g = ctx.createLinearGradient(0, sy, 0, sy + cell)
-  g.addColorStop(0, 'rgba(255,255,255,0)')
-  g.addColorStop(0.85, 'rgba(255,255,255,0.75)')
-  g.addColorStop(1, 'rgba(255,255,255,1)')
-  ctx.fillStyle = g
-  ctx.fillRect(sx + cell * 0.44, sy, cell * 0.12, cell)
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 4
@@ -77,6 +67,8 @@ export interface GlyphRainOptions {
   opacity?: number
   /** pengali ukuran glif */
   scale?: number
+  /** lebar jalur tengah yang dibiarkan kosong agar objek tidak tertutup */
+  clearCenter?: number
 }
 
 export class GlyphRain {
@@ -94,7 +86,7 @@ export class GlyphRain {
   constructor(opts: GlyphRainOptions) {
     this.opts = opts
     this.random = rng(opts.seed ?? 1234)
-    const perDrop = opts.tail + 1 // + garis cahaya
+    const perDrop = opts.tail
     const count = opts.drops * perDrop
     const base = new THREE.PlaneGeometry(1, 1)
     const geo = new THREE.InstancedBufferGeometry()
@@ -159,7 +151,7 @@ export class GlyphRain {
       const c = palette[i % palette.length].clone()
       if (dark) c.offsetHSL(0, 0, 0.18)
       const drop: Drop = {
-        x: (this.random() - 0.5) * opts.area.x,
+        x: 0,
         y: this.random() * opts.area.y,
         z: -this.random() * opts.area.z,
         speed: 1.1 + this.random() * 2.2,
@@ -169,8 +161,16 @@ export class GlyphRain {
         glyphs: Array.from({ length: opts.tail }, () => this.pick()),
         timer: this.random(),
       }
+      drop.x = this.spawnX()
       this.drops.push(drop)
     }
+  }
+
+  private spawnX() {
+    const { area, clearCenter = 0 } = this.opts
+    let x = (this.random() - 0.5) * area.x
+    if (Math.abs(x) < clearCenter) x = Math.sign(x || 1) * (clearCenter + this.random() * (area.x / 2 - clearCenter))
+    return x
   }
 
   private pick() {
@@ -199,7 +199,7 @@ export class GlyphRain {
   /** anchor = titik pusat area hujan (biasanya di depan kamera). */
   update(dt: number, anchor: THREE.Vector3, floorY = 0) {
     const { tail, area } = this.opts
-    const perDrop = tail + 1
+    const perDrop = tail
     const top = anchor.y + area.y
     this.drops.forEach((d, i) => {
       d.y -= d.speed * dt
@@ -215,7 +215,7 @@ export class GlyphRain {
       const worldY = floorY + d.y
       if (worldY < floorY - d.size * tail) {
         d.y = top - floorY + this.random() * 4
-        d.x = (this.random() - 0.5) * area.x
+        d.x = this.spawnX()
         d.z = -this.random() * area.z
       }
       const px = anchor.x + d.x
@@ -237,19 +237,6 @@ export class GlyphRain {
         this.size[idx * 2] = d.size
         this.size[idx * 2 + 1] = d.size
       }
-      // garis cahaya membuntuti sepanjang ekor
-      const s = i * perDrop + tail
-      const len = d.size * tail * 1.25
-      this.offset[s * 3] = px
-      this.offset[s * 3 + 1] = worldY + len / 2 + d.size * 0.3
-      this.offset[s * 3 + 2] = pz - 0.01
-      this.glyph[s] = STREAK
-      this.alpha[s] = 0.45 * fadeFloor
-      this.color[s * 3] = d.color.r
-      this.color[s * 3 + 1] = d.color.g
-      this.color[s * 3 + 2] = d.color.b
-      this.size[s * 2] = d.size * 0.9
-      this.size[s * 2 + 1] = len // gradasi terang di bawah (dekat kepala)
     })
     const geo = this.mesh.geometry
     ;(['iOffset', 'iGlyph', 'iAlpha', 'iColor', 'iSize'] as const).forEach((n) => (geo.getAttribute(n).needsUpdate = true))

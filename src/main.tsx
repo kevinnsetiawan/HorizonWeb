@@ -7,6 +7,7 @@ import '@fontsource-variable/oswald/wght.css'
 import './labs.css'
 import './story.css'
 import './space.css'
+import './finish.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
