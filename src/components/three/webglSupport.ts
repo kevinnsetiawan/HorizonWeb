@@ -1,0 +1,15 @@
+/**
+ * Safely checks whether WebGL rendering is available in the current environment.
+ * Returns false in JSDOM/headless test environments without throwing.
+ */
+export function isWebGLAvailable(): boolean {
+  try {
+    const canvas = document.createElement('canvas')
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext('webgl2') || canvas.getContext('webgl')),
+    )
+  } catch {
+    return false
+  }
+}
