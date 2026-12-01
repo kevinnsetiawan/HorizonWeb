@@ -20,40 +20,48 @@ export function App() {
   const [largeText, setLargeText] = useState(false)
   const [highContrast, setHighContrast] = useState(false)
 
+  const navigateTo = (tab: DashboardTab) => {
+    setActiveTab(tab)
+    document.documentElement.scrollTop = 0
+  }
+
   return (
     <div className={`${darkMode ? 'dark' : ''} ${highContrast ? 'high-contrast' : ''}`}>
       <div
-        className={`min-h-screen bg-zinc-50 text-zinc-900 transition-colors dark:bg-[#09090b] dark:text-zinc-100 ${
+        className={`flex min-h-screen flex-col bg-zinc-50 text-zinc-900 transition-colors dark:bg-black dark:text-zinc-100 ${
           largeText ? 'text-lg' : 'text-base'
         }`}
       >
         {/* Minimalist Studio Header */}
-        <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-zinc-50/85 backdrop-blur-xl dark:border-zinc-800/80 dark:bg-[#09090b]/85">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <header className="sticky top-0 z-30 bg-white/90 shadow-[0_1px_0_#d6dfed,0_6px_20px_#536fa411] backdrop-blur-xl dark:bg-black/90 dark:shadow-none">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:min-h-[5.375rem] sm:px-7">
             <button
               type="button"
-              onClick={() => setActiveTab('home')}
+              onClick={() => navigateTo('home')}
               className="flex items-center gap-2.5 text-left"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950">
-                <Box className="h-4 w-4 stroke-[2.25]" />
+              <div className="flex size-8 items-center justify-center rounded-lg bg-blue-700 bg-linear-to-b from-blue-600 to-blue-700 text-white shadow-sm lg:size-11 dark:bg-zinc-100 dark:bg-none dark:text-zinc-950 dark:shadow-none">
+                <Box className="size-4 stroke-[2.25] lg:size-6" />
               </div>
-              <span className="text-sm font-bold tracking-tight text-zinc-900 dark:text-white">
-                AlgoVis <span className="font-mono text-xs font-normal text-zinc-500">3D</span>
+              <span className="text-sm font-bold tracking-tight text-zinc-900 lg:text-xl dark:text-white">
+                AlgoVis
               </span>
             </button>
 
-            <nav aria-label="Navigasi modul utama" className="flex flex-wrap gap-1">
+            <nav
+              aria-label="Navigasi modul utama"
+              className="order-last flex w-full flex-wrap justify-center gap-0.5 rounded-3xl bg-slate-100/85 p-1 lg:order-none lg:w-auto lg:rounded-full lg:bg-transparent dark:bg-[#1a1a1b]"
+            >
               {NAV_ITEMS.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => navigateTo(item.id)}
                   aria-current={activeTab === item.id ? 'page' : undefined}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                  className={`rounded-full px-3 py-2 text-sm font-semibold transition-colors sm:px-4 lg:py-3 lg:text-base xl:px-6 xl:text-lg ${
                     activeTab === item.id
-                      ? 'bg-zinc-900 text-white dark:bg-zinc-800 dark:text-white'
-                      : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                      ? 'bg-white text-slate-950 shadow-[0_3px_12px_#1e3a5f29] dark:text-zinc-950 dark:shadow-none'
+                      : 'text-slate-700 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-zinc-100'
                   }`}
                 >
                   {item.label}
@@ -106,15 +114,19 @@ export function App() {
         </header>
 
         {/* Main Content */}
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-          {activeTab === 'home' && <DashboardHome onNavigate={setActiveTab} />}
+        <main
+          className={`w-full flex-1 ${
+            activeTab === 'home' ? '' : 'p-(--page-gutter)'
+          }`}
+        >
+          {activeTab === 'home' && <DashboardHome darkMode={darkMode} onNavigate={navigateTo} />}
           {activeTab === 'sorting' && <SortingLab />}
-          {activeTab === 'pathfinding' && <PathfindingLab />}
+          {activeTab === 'pathfinding' && <PathfindingLab darkMode={darkMode} />}
           {activeTab === 'logic' && <LogicGateLab />}
           {activeTab === 'quiz' && <QuizChallenge />}
         </main>
 
-        <footer className="mt-12 border-t border-zinc-200 py-6 text-center text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-500">
+        <footer className="mt-8 border-t border-zinc-200 px-4 py-6 text-center text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400">
           AlgoVis 3D — Platform Pembelajaran Digital Interaktif melalui Visualisasi & Simulasi.
         </footer>
       </div>

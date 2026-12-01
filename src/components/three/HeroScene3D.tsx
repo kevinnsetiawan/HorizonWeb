@@ -1,52 +1,87 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { GRID_PALETTE } from './gridPalette'
 import { isWebGLAvailable } from './webglSupport'
 
 export type HeroPreviewMode = 'core' | 'sorting' | 'network'
 
-interface HeroScene3DProps {
-  mode?: HeroPreviewMode
+const PREVIEW_LABELS: Record<HeroPreviewMode, string> = {
+  core: 'Inti algoritma',
+  sorting: 'Sorting',
+  network: 'Grid pathfinding',
 }
 
-export function HeroScene3D({ mode = 'core' }: HeroScene3DProps) {
+interface HeroScene3DProps {
+  mode?: HeroPreviewMode
+  darkMode: boolean
+}
+
+export function HeroScene3D({ mode = 'core', darkMode }: HeroScene3DProps) {
   const mountRef = useRef<HTMLDivElement>(null)
-  const modeRef = useRef<HeroPreviewMode>(mode)
-  modeRef.current = mode
+  const previewRef = useRef({ mode, darkMode })
+  previewRef.current = { mode, darkMode }
 
   useEffect(() => {
     const container = mountRef.current
     if (!container || !isWebGLAvailable()) return
 
-    const width = container.clientWidth || 720
-    const height = container.clientHeight || 440
-
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100)
-    camera.position.set(5.4, 3.8, 6.4)
+    const baseFov = 35
+    const camera = new THREE.PerspectiveCamera(baseFov, 1, 0.1, 100)
+    camera.position.set(2.4, 3.6, 6.2)
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-    renderer.setSize(width, height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.domElement.className = 'block size-full'
     container.appendChild(renderer.domElement)
 
     const controls = new OrbitControls(camera, renderer.domElement)
+    controls.target.set(0, -0.45, 0)
     controls.enableDamping = true
     controls.enablePan = false
     controls.minDistance = 4.5
     controls.maxDistance = 11
-    controls.autoRotate = true
-    controls.autoRotateSpeed = 0.85
+    controls.autoRotateSpeed = 0.4
+    renderer.domElement.style.touchAction = 'pan-y pinch-zoom'
+
+    // Let ordinary scrolling move the page, even when the pointer is over the scene.
+    const handleWheel = (event: WheelEvent) => {
+      if (!event.shiftKey || event.ctrlKey || event.metaKey) event.stopImmediatePropagation()
+    }
+    renderer.domElement.addEventListener('wheel', handleWheel, { capture: true, passive: true })
+
+    const handleResize = () => {
+      const { clientWidth: width, clientHeight: height } = container
+      if (!width || !height) return
+
+      const aspect = width / height
+      const horizontalOffset = THREE.MathUtils.clamp((aspect - 0.85) * 0.01, 0, 0.055)
+      const verticalOffset = aspect < 0.85 ? 0.025 : 0
+      // Use the shorter side for framing so narrow screens can still show the full grid.
+      const halfFov = THREE.MathUtils.degToRad(baseFov / 2)
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(halfFov) / Math.min(aspect, 1)))
+      camera.setViewOffset(
+        width,
+        height,
+        -width * horizontalOffset,
+        -height * verticalOffset,
+        width,
+        height,
+      )
+      renderer.setSize(width, height, false)
+    }
+    handleResize()
+    const resizeObserver = new ResizeObserver(handleResize)
+    resizeObserver.observe(container)
 
     // Studio Lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65))
-    const keyLight = new THREE.DirectionalLight(0x38bdf8, 2.4)
+    const ambientLight = new THREE.AmbientLight(0xffffff)
+    const keyLight = new THREE.DirectionalLight()
     keyLight.position.set(6, 9, 6)
-    scene.add(keyLight)
-
-    const rimLight = new THREE.DirectionalLight(0x10b981, 1.9)
+    const rimLight = new THREE.DirectionalLight()
     rimLight.position.set(-6, -2, -5)
-    scene.add(rimLight)
+    scene.add(ambientLight, keyLight, rimLight)
 
     // Group 1: Algorithmic Core
     const coreGroup = new THREE.Group()
@@ -118,23 +153,18 @@ export function HeroScene3D({ mode = 'core' }: HeroScene3DProps) {
 
     // Group 3: 3D Pathfinding / Network Matrix Preview
     const networkGroup = new THREE.Group()
+    networkGroup.rotation.y = Math.PI / 2
     const tileGeo = new THREE.BoxGeometry(0.58, 1, 0.58)
+    const wallMaterial = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.25 })
+    const pathMaterial = wallMaterial.clone()
+    const floorMaterial = wallMaterial.clone()
     const tiles: Array<{ mesh: THREE.Mesh; isPath: boolean; isWall: boolean; phase: number }> = []
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) {
         const isWall = (r === 1 && c < 3) || (r === 3 && c > 1)
         const isPath = !isWall && (r === 0 || c === 4 || (r === 2 && c >= 1))
-        const color = isWall ? 0x475569 : isPath ? 0x10b981 : 0x1e293b
-        const mesh = new THREE.Mesh(
-          tileGeo,
-          new THREE.MeshStandardMaterial({
-            color,
-            roughness: 0.35,
-            metalness: 0.25,
-            emissive: isPath ? 0x059669 : 0x000000,
-            emissiveIntensity: isPath ? 0.45 : 0,
-          }),
-        )
+        const material = isWall ? wallMaterial : isPath ? pathMaterial : floorMaterial
+        const mesh = new THREE.Mesh(tileGeo, material)
         mesh.position.set((c - 2) * 0.72, 0, (r - 2) * 0.72)
         networkGroup.add(mesh)
         tiles.push({ mesh, isPath, isWall, phase: (r + c) * 0.4 })
@@ -143,21 +173,67 @@ export function HeroScene3D({ mode = 'core' }: HeroScene3DProps) {
     scene.add(networkGroup)
 
     // Grid Floor
-    const grid = new THREE.GridHelper(12, 16, 0x334155, 0x1e293b)
-    grid.position.y = -1.6
-    scene.add(grid)
+    const darkGrid = new THREE.GridHelper(18, 24, 0x334155, 0x2b3d50)
+    const lightGrid = new THREE.GridHelper(18, 24, 0xabc3e4, 0xb9cde8)
+    darkGrid.position.y = lightGrid.position.y = -1.42
+
+    const shadowCanvas = document.createElement('canvas')
+    shadowCanvas.width = shadowCanvas.height = 128
+    const shadowContext = shadowCanvas.getContext('2d')
+    if (shadowContext) {
+      const gradient = shadowContext.createRadialGradient(64, 64, 10, 64, 64, 64)
+      gradient.addColorStop(0, 'rgb(37 86 133 / 47%)')
+      gradient.addColorStop(0.55, 'rgb(37 86 133 / 28%)')
+      gradient.addColorStop(1, 'rgb(37 86 133 / 0%)')
+      shadowContext.fillStyle = gradient
+      shadowContext.fillRect(0, 0, 128, 128)
+    }
+    const shadowTexture = new THREE.CanvasTexture(shadowCanvas)
+    shadowTexture.colorSpace = THREE.SRGBColorSpace
+    const floorShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.8, 5.8),
+      new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false }),
+    )
+    floorShadow.rotation.x = -Math.PI / 2
+    floorShadow.position.set(-0.2, -1.41, -0.15)
+    scene.add(darkGrid, lightGrid, floorShadow)
+
+    const updatePalette = (dark: boolean) => {
+      const palette = GRID_PALETTE[dark ? 'dark' : 'light']
+      ambientLight.intensity = dark ? 0.65 : 1.35
+      keyLight.color.setHex(palette.keyLight)
+      keyLight.intensity = dark ? 2.4 : 3.15
+      rimLight.color.setHex(dark ? 0x10b981 : 0x5acdf7)
+      rimLight.intensity = dark ? 1.9 : 1.15
+
+      wallMaterial.color.setHex(palette.wall)
+      pathMaterial.color.setHex(palette.path)
+      pathMaterial.emissive.setHex(palette.pathGlow)
+      pathMaterial.emissiveIntensity = dark ? 0.45 : 0.4
+      floorMaterial.color.setHex(palette.floor)
+
+      darkGrid.visible = dark
+      lightGrid.visible = !dark
+    }
 
     let frameId = 0
-    const clock = new THREE.Clock()
+    let appliedDarkMode: boolean | undefined
+    const startedAt = performance.now()
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-    const animate = () => {
+    const animate = (now: number) => {
       frameId = requestAnimationFrame(animate)
-      const t = clock.getElapsedTime()
-      const activeMode = modeRef.current
+      const t = motionPreference.matches ? 0 : (now - startedAt) / 1000
+      const { mode: activeMode, darkMode } = previewRef.current
+      if (darkMode !== appliedDarkMode) {
+        updatePalette(darkMode)
+        appliedDarkMode = darkMode
+      }
 
       coreGroup.visible = activeMode === 'core'
       sortingGroup.visible = activeMode === 'sorting'
       networkGroup.visible = activeMode === 'network'
+      floorShadow.visible = !darkMode && networkGroup.visible
 
       if (activeMode === 'core') {
         outerMesh.rotation.y = t * 0.3
@@ -191,37 +267,45 @@ export function HeroScene3D({ mode = 'core' }: HeroScene3DProps) {
         }
       }
 
+      controls.autoRotate = !motionPreference.matches
       controls.update()
       renderer.render(scene, camera)
     }
-    animate()
-
-    const handleResize = () => {
-      if (!container) return
-      const w = container.clientWidth || 720
-      const h = container.clientHeight || 440
-      camera.aspect = w / h
-      camera.updateProjectionMatrix()
-      renderer.setSize(w, h)
-    }
-    window.addEventListener('resize', handleResize)
+    animate(startedAt)
 
     return () => {
-      window.removeEventListener('resize', handleResize)
+      resizeObserver.disconnect()
       cancelAnimationFrame(frameId)
+      renderer.domElement.removeEventListener('wheel', handleWheel, true)
       controls.dispose()
+      darkGrid.dispose()
+      lightGrid.dispose()
+      shadowTexture.dispose()
+      const geometries = new Set<THREE.BufferGeometry>()
+      const materials = new Set<THREE.Material>()
+      scene.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return
+
+        geometries.add(object.geometry)
+        const meshMaterials: THREE.Material[] = Array.isArray(object.material)
+          ? object.material
+          : [object.material]
+        meshMaterials.forEach((material) => materials.add(material))
+      })
+      geometries.forEach((geometry) => geometry.dispose())
+      materials.forEach((material) => material.dispose())
       renderer.dispose()
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement)
-      }
+      renderer.domElement.remove()
     }
   }, [])
 
   return (
     <div
       ref={mountRef}
-      className="h-full min-h-[380px] w-full cursor-grab active:cursor-grabbing sm:min-h-[450px]"
-      aria-label="Kanvas 3D interaktif AlgoVis (seret untuk memutar, scroll untuk zoom)"
+      className="size-full cursor-grab active:cursor-grabbing"
+      role="group"
+      aria-label={`Kanvas 3D interaktif AlgoVis — ${PREVIEW_LABELS[mode]}`}
+      title="Seret untuk memutar. Tahan Shift sambil menggulir untuk zoom."
     />
   )
 }

@@ -1,0 +1,89 @@
+.dashboard-hero {
+  --hero-focus: #1d4ed8;
+  --hero-scene-overlay:
+    linear-gradient(90deg, rgb(249 251 255 / 75%), rgb(249 251 255 / 25%) 34%, transparent 55%),
+    linear-gradient(180deg, #f4f7fc 4%, rgb(244 247 252 / 92%) 18%, rgb(244 247 252 / 62%) 27%, transparent 40%);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(40rem, 53vw, 53.5rem);
+  overflow: hidden;
+  padding: var(--page-gutter);
+  color: #161e2e;
+  background: #f0f5fd;
+}
+
+.dark .dashboard-hero {
+  --hero-focus: #a5f3fc;
+  --hero-scene-overlay:
+    linear-gradient(90deg, rgb(12 12 14 / 88%), rgb(12 12 14 / 38%) 36%, transparent 67%),
+    linear-gradient(180deg, #0c0c0e 3%, rgb(12 12 14 / 46%) 25%, transparent 63%, rgb(12 12 14 / 32%));
+  color: #fafafa;
+  background: #0c0c0e;
+}
+
+.dashboard-hero__scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--studio-scene-background);
+}
+
+.dashboard-hero__scene::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+  background: var(--hero-scene-overlay);
+}
+
+.dashboard-hero__intro,
+.dashboard-hero__labs {
+  pointer-events: none;
+}
+
+.dashboard-hero__intro {
+  margin-block: clamp(1.25rem, 2vw, 1.75rem) 3rem;
+}
+
+.dashboard-hero__title {
+  max-width: 9em;
+  font-size: clamp(2.3rem, 4.4vw, 4.5rem);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+}
+
+.dashboard-hero__labs {
+  margin-top: auto;
+}
+
+.dashboard-hero__labs > button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: clamp(8.25rem, 9.2vw, 9.625rem);
+}
+
+.dashboard-hero button:focus-visible {
+  outline: 2px solid var(--hero-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .dashboard-hero {
+    --hero-scene-overlay: linear-gradient(180deg, #f4f7fc 4%, rgb(244 247 252 / 85%) 30%, transparent 61%, rgb(244 247 252 / 45%));
+  }
+
+  .dark .dashboard-hero {
+    --hero-scene-overlay: linear-gradient(180deg, #0c0c0e 4%, rgb(12 12 14 / 75%) 29%, transparent 60%, rgb(12 12 14 / 45%));
+  }
+
+  .dashboard-hero__intro {
+    margin-bottom: clamp(9rem, 32vw, 14rem);
+  }
+
+  .dashboard-hero__labs > button {
+    min-height: 6rem;
+  }
+}

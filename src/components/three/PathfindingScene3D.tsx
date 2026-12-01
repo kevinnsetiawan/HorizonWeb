@@ -2,9 +2,24 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { toKey, type Coord, type PathfindingStep } from '../../algorithms/pathfinding'
+import { GRID_PALETTE, PATHFINDING_PALETTE } from './gridPalette'
 import { isWebGLAvailable } from './webglSupport'
 
+type TileState = keyof typeof PATHFINDING_PALETTE.light.tiles
+
+const TILE_APPEARANCE = {
+  empty: { height: 0.14, glow: 0 },
+  wall: { height: 0.95, glow: 0.04 },
+  start: { height: 0.72, glow: 0.32 },
+  target: { height: 0.72, glow: 0.32 },
+  path: { height: 0.56, glow: 0.48 },
+  current: { height: 0.48, glow: 0.16 },
+  frontier: { height: 0.34, glow: 0.18 },
+  visited: { height: 0.24, glow: 0.1 },
+} satisfies Record<TileState, { height: number; glow: number }>
+
 interface PathfindingScene3DProps {
+  darkMode: boolean
   rows: number
   cols: number
   start: Coord
@@ -15,6 +30,7 @@ interface PathfindingScene3DProps {
 }
 
 export function PathfindingScene3D({
+  darkMode,
   rows,
   cols,
   start,
@@ -24,8 +40,8 @@ export function PathfindingScene3D({
   onTileClick,
 }: PathfindingScene3DProps) {
   const mountRef = useRef<HTMLDivElement>(null)
-  const stateRef = useRef({ start, end, walls, step, onTileClick })
-  stateRef.current = { start, end, walls, step, onTileClick }
+  const stateRef = useRef({ darkMode, start, end, walls, step, onTileClick })
+  stateRef.current = { darkMode, start, end, walls, step, onTileClick }
 
   useEffect(() => {
     const container = mountRef.current
@@ -51,20 +67,17 @@ export function PathfindingScene3D({
     controls.maxDistance = 24
 
     // Studio Lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7))
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8)
+    const ambientLight = new THREE.AmbientLight(0xffffff)
+    const keyLight = new THREE.DirectionalLight()
     keyLight.position.set(8, 16, 10)
     keyLight.castShadow = true
-    scene.add(keyLight)
-
-    const accentLight = new THREE.DirectionalLight(0x38bdf8, 0.9)
+    const accentLight = new THREE.DirectionalLight(0x5acdf7, 0.7)
     accentLight.position.set(-10, 6, -8)
-    scene.add(accentLight)
+    scene.add(ambientLight, keyLight, accentLight)
 
     // Baseboard
     const boardGeo = new THREE.BoxGeometry(cols + 0.8, 0.3, rows + 0.8)
     const boardMat = new THREE.MeshStandardMaterial({
-      color: 0x090d16,
       roughness: 0.7,
       metalness: 0.3,
     })
@@ -80,12 +93,13 @@ export function PathfindingScene3D({
 
     const offsetX = -(cols - 1) / 2
     const offsetZ = -(rows - 1) / 2
+    const initialPalette = PATHFINDING_PALETTE[stateRef.current.darkMode ? 'dark' : 'light']
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const key = toKey(r, c)
         const mat = new THREE.MeshStandardMaterial({
-          color: 0x1e293b,
+          color: initialPalette.tiles.empty,
           roughness: 0.35,
           metalness: 0.25,
         })
@@ -130,11 +144,22 @@ export function PathfindingScene3D({
     renderer.domElement.addEventListener('pointerup', onPointerUp)
 
     let frameId = 0
+    let appliedDarkMode: boolean | undefined
     const targetColor = new THREE.Color()
 
     const animate = () => {
       frameId = requestAnimationFrame(animate)
-      const { start: s, end: e, walls: w, step: cur } = stateRef.current
+      const { darkMode: dark, start: s, end: e, walls: w, step: cur } = stateRef.current
+      const theme = dark ? 'dark' : 'light'
+      const { board, tiles } = PATHFINDING_PALETTE[theme]
+      if (appliedDarkMode !== dark) {
+        boardMat.color.setHex(board)
+        ambientLight.intensity = dark ? 0.95 : 1.35
+        keyLight.color.setHex(GRID_PALETTE[theme].keyLight)
+        keyLight.intensity = dark ? 1.8 : 2.1
+        appliedDarkMode = dark
+      }
+
       const startKey = toKey(s.row, s.col)
       const endKey = toKey(e.row, e.col)
       const visitedSet = new Set(cur.visited)
@@ -143,52 +168,30 @@ export function PathfindingScene3D({
 
       for (const [key, mesh] of tileMeshes.entries()) {
         const mat = mesh.material as THREE.MeshStandardMaterial
-        let targetH = 0.16
+        let state: TileState = 'empty'
 
         if (w.has(key)) {
-          targetColor.setHex(0x475569)
-          mat.emissive.setHex(0x0f172a)
-          mat.emissiveIntensity = 0.2
-          targetH = 0.95
+          state = 'wall'
         } else if (key === startKey) {
-          targetColor.setHex(0x10b981)
-          mat.emissive.setHex(0x059669)
-          mat.emissiveIntensity = 0.75
-          targetH = 0.72
+          state = 'start'
         } else if (key === endKey) {
-          targetColor.setHex(0xf43f5e)
-          mat.emissive.setHex(0xe11d48)
-          mat.emissiveIntensity = 0.75
-          targetH = 0.72
+          state = 'target'
         } else if (pathSet.has(key)) {
-          targetColor.setHex(0x38bdf8)
-          mat.emissive.setHex(0x0284c7)
-          mat.emissiveIntensity = 0.8
-          targetH = 0.56
+          state = 'path'
         } else if (cur.current === key) {
-          targetColor.setHex(0xa855f7)
-          mat.emissive.setHex(0x7e22ce)
-          mat.emissiveIntensity = 0.7
-          targetH = 0.48
+          state = 'current'
         } else if (frontierSet.has(key)) {
-          targetColor.setHex(0xfbbf24)
-          mat.emissive.setHex(0xb45309)
-          mat.emissiveIntensity = 0.45
-          targetH = 0.34
+          state = 'frontier'
         } else if (visitedSet.has(key)) {
-          targetColor.setHex(0x0284c7)
-          mat.emissive.setHex(0x0369a1)
-          mat.emissiveIntensity = 0.28
-          targetH = 0.24
-        } else {
-          targetColor.setHex(0x1e293b)
-          mat.emissive.setHex(0x000000)
-          mat.emissiveIntensity = 0
-          targetH = 0.14
+          state = 'visited'
         }
 
+        const { height, glow } = TILE_APPEARANCE[state]
+        targetColor.setHex(tiles[state])
         mat.color.lerp(targetColor, 0.24)
-        mesh.scale.y += (targetH - mesh.scale.y) * 0.22
+        mat.emissive.copy(targetColor)
+        mat.emissiveIntensity = glow
+        mesh.scale.y += (height - mesh.scale.y) * 0.22
         mesh.position.y = mesh.scale.y / 2
       }
 
@@ -225,13 +228,13 @@ export function PathfindingScene3D({
   }, [rows, cols])
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+    <div className="relative overflow-hidden rounded-xl border border-[#cbd8eb] bg-[image:var(--studio-scene-background)] dark:border-white/10">
       <div
         ref={mountRef}
         className="h-[340px] w-full cursor-pointer sm:h-[380px]"
         aria-label="Labirin 3D interaktif (klik sel untuk tembok, seret untuk putar kamera)"
       />
-      <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-300 backdrop-blur">
+      <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-white/85 px-2.5 py-1 text-[11px] font-medium text-slate-700 backdrop-blur dark:bg-zinc-900/85 dark:text-zinc-300">
         3D WebGL • Klik Sel = Edit • Seret = Putar
       </div>
     </div>

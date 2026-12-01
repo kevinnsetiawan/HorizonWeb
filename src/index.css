@@ -1,12 +1,33 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html {
+    --page-gutter: clamp(1rem, 2vw, 2.125rem);
+    --studio-scene-background: radial-gradient(ellipse at 24% 40%, #ffffff, #edf3fc 68%, #e5edf9);
+    scrollbar-gutter: stable;
+  }
+
+  .dark {
+    --studio-scene-background: radial-gradient(ellipse at 66% 78%, #10202a, #0c0c0e 65%);
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+@layer components {
+  .studio-panel {
+    @apply border-[#cbd8eb] bg-[#fcfdff] shadow-[0_3px_5px_#294b8417,0_10px_25px_#294b8414] dark:border-transparent dark:bg-[#1a1a1b] dark:shadow-none;
+  }
+
+  .studio-primary {
+    @apply bg-blue-700 bg-linear-to-b from-blue-600 to-blue-700 text-white shadow-[0_4px_12px_#1756ba30] hover:from-blue-700 hover:to-blue-800 dark:bg-white dark:bg-none dark:text-zinc-950 dark:shadow-none dark:hover:bg-zinc-200;
   }
 }
 
